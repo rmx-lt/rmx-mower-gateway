@@ -2,8 +2,6 @@
 
 Hand-drawn with the hardware-block-diagram skill, by its rules; not generated.
 
-The module also has 8 MB PSRAM (4 MB mapped) on SPI0/1. The firmware uses it as plain memory, so it has no box (HWB-02).
-
 ```mermaid
 ---
 config:
