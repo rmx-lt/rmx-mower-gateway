@@ -23,8 +23,8 @@ context:
       kind: device
       description: A computer on the USB port of the T-SIM7600, for flashing and logs.
   flows:
-    - {from: autopilot, to: system, data: "modem bytes, pin commands"}
-    - {from: system, to: autopilot, data: "modem bytes, modem status, counters, logs"}
+    - {from: autopilot, to: system, data: "modem bytes, pin commands, flow control, link version"}
+    - {from: system, to: autopilot, data: "modem bytes, modem status, flow control, link version, counters, logs"}
     - {from: system, to: modem, data: "modem bytes, pin levels"}
     - {from: modem, to: system, data: "modem bytes, status"}
     - {from: pc, to: system, data: firmware}

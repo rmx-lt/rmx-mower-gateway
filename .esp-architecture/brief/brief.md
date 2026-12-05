@@ -36,8 +36,10 @@ the modem bytes and the driver of the modem pins on the autopilot change, and th
 1. The autopilot starts CMUX with the modem through the modem channel. It then runs PPP on one modem channel and AT
    commands on another.
 2. The gateway copies the bytes unchanged and does not know that CMUX exists.
-3. If the modem sends faster than the link can carry, or the autopilot sends faster than the modem accepts, the
-   gateway asks the sender to pause, and then to continue. No byte is lost.
+3. If the autopilot sends faster than the gateway can pass on to the modem, the gateway asks the autopilot through
+   the control channel to pause, and then to continue. No byte is lost.
+4. The modem cannot be paused: the board has no RTS/CTS, and the gateway does not change the modem bytes. If the
+   modem sends faster than the link can carry, the gateway stores the bytes until the link can carry them.
 
 ### SC-04 The gateway restarts
 
