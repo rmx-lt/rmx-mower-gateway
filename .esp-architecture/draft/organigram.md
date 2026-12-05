@@ -13,8 +13,14 @@ config:
 ---
 flowchart TD
   mainb[main]
-  brg[modem bridge]
-  ctl[control handler]
+  subgraph ctr["controller"]
+    subgraph brg["modem bridge"]
+      tom[to-modem buffer]
+      toa[to-autopilot buffer]
+    end
+    mctr[modem controller]
+    lctr[LED controller]
+  end
   subgraph apd["autopilot driver"]
     flw[flow control]
     subgraph chn["channels"]
@@ -24,8 +30,8 @@ flowchart TD
     frm[framing]
   end
   subgraph mdrv["modem driver"]
-    mdat[data link]
-    mpin[operation]
+    mdl[data link]
+    mop[operation]
   end
   ldrv[LED driver]
   u2[UART2]
@@ -33,14 +39,15 @@ flowchart TD
   gm["GPIO 4, 25, 32, 34"]
   gl[GPIO 12]
 
-  mainb --> brg & ctl
-  brg --> mdat & mch & flw
-  ctl --> mpin & ldrv & cch
+  mainb --> ctr
+  brg --> mdl & mch & flw
+  mctr --> mop & cch
+  lctr --> ldrv & cch
   flw --> cch
   mch & cch --> frm
   frm --> u2
-  mdat --> u1
-  mpin --> gm
+  mdl --> u1
+  mop --> gm
   ldrv --> gl
 
   classDef main stroke-width:3px
@@ -53,6 +60,11 @@ flowchart TD
   class ldrv driver
   class u1,gm,gl,u2 bus
   class cch,frm shared
-  class chn owner
+  class ctr,brg,chn owner
   class apd,mdrv owner_driver
 ```
+
+## Shared boxes
+
+- `control channel` has three users: the modem controller, the LED controller and flow control. It has one TX queue.
+- `framing` has two users: the modem channel and the control channel. One TX task sends the frames, control frames before modem bytes.
