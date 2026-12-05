@@ -18,17 +18,11 @@ context:
       name: SIM7600G-H modem
       kind: device
       description: The LTE modem on the T-SIM7600 board.
-    - id: pc
-      name: PC
-      kind: device
-      description: A computer on the USB port of the T-SIM7600, for flashing and logs.
   flows:
     - {from: autopilot, to: system, data: "modem bytes, pin commands, flow control"}
     - {from: system, to: autopilot, data: "modem bytes, modem status, flow control"}
     - {from: system, to: modem, data: "modem bytes, pin levels"}
     - {from: modem, to: system, data: "modem bytes, status"}
-    - {from: pc, to: system, data: firmware}
-    - {from: system, to: pc, data: logs}
 
 hardware:
   processor: ESP32-WROVER-E
@@ -54,14 +48,6 @@ hardware:
       description: >-
         Bridge link to the autopilot, TX and RX only (two autopilot pins). Pins not chosen yet, from the free GPIOs 18,
         19, 21, 22 and 23.
-    - id: uart_console
-      kind: uart
-      peripheral: UART0
-      description: Serial console through the USB bridge, for logs and flashing.
-    - id: spi_flash
-      kind: spi
-      peripheral: SPI0/1
-      description: The internal flash and PSRAM of the module.
   devices:
     - id: sim7600
       name: SIM7600G-H modem
@@ -75,13 +61,6 @@ hardware:
       name: autopilot board
       bus: uart_bridge
       description: The autopilot (ESP32-P4) on the bridge link.
-    - id: usb_bridge
-      name: USB-UART bridge
-      bus: uart_console
-      description: CH9102. When a PC opens the port, the ESP32 resets, but not the modem.
-    - id: flash
-      bus: spi_flash
-      description: 16 MB, for the firmware.
 
 interfaces:
   - id: bridge_link
@@ -101,10 +80,3 @@ interfaces:
     description: >-
       AT command set, CMUX and PPP of the SIM7600G-H. The gateway does not read them. The autopilot speaks them
       through the bridge link.
-  - id: usb_console
-    name: USB console
-    change: evolving
-    owner: rmx-mower-gateway
-    other_side: [PC tools]
-    between: [usb_bridge]
-    description: Logs and flashing of the gateway firmware.

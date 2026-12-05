@@ -32,7 +32,7 @@ gateway and the autopilot is not defined yet. Its definition will be shared with
 | ID | Title | Requirement |
 |---|---|---|
 | F-REQ-011 | Leave the modem alone at start | At start, the gateway puts the modem pins in the safe state and never pulses PWRKEY by itself, so a restart of the gateway does not turn the modem off. |
-| NF-REQ-001 | Recover from a stuck task | If a task stops making progress, the gateway restarts and logs the reason on the USB console. |
+| NF-REQ-001 | Recover from a stuck task | If a task stops making progress, the gateway restarts. |
 
 ## Performance
 
@@ -52,10 +52,3 @@ gateway and the autopilot is not defined yet. Its definition will be shared with
 | ID | Title | Requirement |
 |---|---|---|
 | NF-REQ-005 | Test the pure logic on a PC | Logic that needs no hardware runs in host tests in CI. This logic is the framing, the CRC, the channels and the flow control. |
-
-## Platform
-
-| ID | Title | Requirement |
-|---|---|---|
-| NF-REQ-006 | Run on the T-SIM7600 board | The firmware runs on the ESP32 of the LilyGo T-SIM7600 with the hardware in `world.yaml`. |
-| NF-REQ-007 | Update over USB only | The gateway firmware is flashed over the USB port of the board. The modem continues to run during the update. |

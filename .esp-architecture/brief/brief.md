@@ -50,13 +50,6 @@ the modem bytes and the driver of the modem pins on the autopilot change, and th
 
 1. A frame on the link arrives damaged or with an unknown channel.
 2. The receiver drops the frame.
-3. The gateway logs the error on the USB console.
-
-### SC-06 New gateway firmware over USB
-
-1. A PC connects to the USB port of the T-SIM7600 and flashes new gateway firmware.
-2. The modem continues to run during the update.
-3. The gateway starts as in SC-01.
 
 ## Out of scope
 
@@ -64,7 +57,7 @@ the modem bytes and the driver of the modem pins on the autopilot change, and th
   autopilot owns it, in the `rmx-mower-autopilot` repository.
 - Reading or changing modem bytes: the gateway copies them unchanged, CMUX and PPP included.
 - The Wi-Fi and Bluetooth radios of the ESP32: the autopilot has its own Wi-Fi.
-- Firmware updates of the gateway over the link: the gateway is updated over USB only.
+- Firmware updates of the gateway over the link.
 - Secrets on the gateway: the gateway holds no key, certificate or password.
 - SD card, the GPS of the modem, battery and solar measurement: on the board but not used.
 - Flash encryption and secure boot: not on until the developer asks for them.
