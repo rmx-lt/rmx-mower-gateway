@@ -18,21 +18,13 @@ gateway and the autopilot is not defined yet. Its definition will be shared with
 | F-REQ-003 | Set the modem pins on command | On a command from the autopilot, the gateway sets PWRKEY, FLIGHT or DTR to the requested level, or pulses PWRKEY for the requested time. |
 | F-REQ-004 | Report the modem status | The gateway reports the level of STATUS when the autopilot asks, and each time the level changes. |
 | F-REQ-005 | Set the LED on command | On a command from the autopilot, the gateway turns the blue user LED on or off. |
-| F-REQ-006 | Report the counters | When the autopilot asks, the gateway reports its counters: bad frames, dropped bytes, dropped log lines and pauses, counted from the last start. |
-
-## Log channel
-
-| ID | Title | Requirement |
-|---|---|---|
-| F-REQ-012 | Send logs to the autopilot | The gateway sends its log lines to the autopilot on the log channel, and also to the USB console. Log frames have the lowest priority on the bridge link. If the log buffer fills, the gateway drops log lines and counts them. |
 
 ## Bridge link
 
 | ID | Title | Requirement |
 |---|---|---|
-| F-REQ-007 | Carry three channels on one UART | The bridge link uses only TX and RX on the side of the autopilot. Each frame names its channel and has a CRC. |
-| F-REQ-008 | Drop bad frames on the bridge link | The gateway drops and counts each frame from the autopilot that is damaged or that has an unknown channel or command. |
-| F-REQ-009 | Refuse an unknown link version | When the link starts, the gateway and the autopilot tell each other their link version. If the versions do not match, the gateway copies no modem bytes and carries out no pin command. |
+| F-REQ-007 | Carry two channels on one UART | The bridge link carries the modem channel and the control channel. It uses only TX and RX on the side of the autopilot. Each frame names its channel and has a CRC. |
+| F-REQ-008 | Drop bad frames on the bridge link | The gateway drops each frame from the autopilot that is damaged or that has an unknown channel or command. |
 | F-REQ-010 | Show a restart to the autopilot | After each start, the gateway tells the autopilot that it started, so that the autopilot can read the modem status again. |
 
 ## Start and recovery
@@ -40,7 +32,7 @@ gateway and the autopilot is not defined yet. Its definition will be shared with
 | ID | Title | Requirement |
 |---|---|---|
 | F-REQ-011 | Leave the modem alone at start | At start, the gateway puts the modem pins in the safe state and never pulses PWRKEY by itself, so a restart of the gateway does not turn the modem off. |
-| NF-REQ-001 | Recover from a stuck task | If a task stops making progress, the gateway restarts and logs the reason. |
+| NF-REQ-001 | Recover from a stuck task | If a task stops making progress, the gateway restarts and logs the reason on the USB console. |
 
 ## Performance
 

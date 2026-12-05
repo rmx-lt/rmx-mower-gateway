@@ -5,7 +5,7 @@ system:
   name: rmx-mower-gateway
   description: >-
     The modem bridge of the mower. It copies modem bytes between the SIM7600 modem and the autopilot, and sets the
-    modem pins for the autopilot, over one UART with three channels.
+    modem pins for the autopilot, over one UART with two channels.
 
 context:
   actors:
@@ -23,8 +23,8 @@ context:
       kind: device
       description: A computer on the USB port of the T-SIM7600, for flashing and logs.
   flows:
-    - {from: autopilot, to: system, data: "modem bytes, pin commands, flow control, link version"}
-    - {from: system, to: autopilot, data: "modem bytes, modem status, flow control, link version, counters, logs"}
+    - {from: autopilot, to: system, data: "modem bytes, pin commands, flow control"}
+    - {from: system, to: autopilot, data: "modem bytes, modem status, flow control"}
     - {from: system, to: modem, data: "modem bytes, pin levels"}
     - {from: modem, to: system, data: "modem bytes, status"}
     - {from: pc, to: system, data: firmware}
@@ -91,9 +91,8 @@ interfaces:
     other_side: [rmx-mower-autopilot]
     between: [autopilot_board]
     description: >-
-      One UART with three channels in frames with a CRC. The modem channel carries the modem bytes unchanged. The
-      control channel carries pin commands, the modem status, flow control, the link version and counters. The log
-      channel carries the log lines of the gateway.
+      One UART with two channels in frames with a CRC. The modem channel carries the modem bytes unchanged. The
+      control channel carries pin commands, the modem status and flow control.
   - id: modem_at
     name: SIM7600 AT commands and PPP
     change: fixed
