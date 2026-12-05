@@ -3,13 +3,19 @@
 Hand-drawn with the context-diagram skill, by its rules; not generated.
 
 ```mermaid
+---
+config:
+  theme: redux-dark-color
+  look: neo
+  layout: elk
+---
 flowchart TD
   autopilot[autopilot]
   pc[PC]
   gw[rmx-mower-gateway]
   modem[SIM7600G-H modem]
 
-  autopilot <-- "↓ modem bytes, pin commands,<br>flow control, link version<hr>↑ modem bytes, modem status,<br>flow control, link version,<br>counters, logs" --> gw
+  autopilot <-- "↓ modem bytes, pin commands,<br>flow control<hr>↑ modem bytes, modem status,<br>flow control" --> gw
   pc <-- "↓ firmware<hr>↑ logs" --> gw
   gw <-- "↓ modem bytes, pin levels<hr>↑ modem bytes, status" --> modem
 
