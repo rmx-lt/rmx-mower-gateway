@@ -12,10 +12,10 @@ The gateway holds no key, certificate or password, and has no MQTT, TLS, NTRIP, 
 
 ## 1. Status
 
-The design is done. The firmware is not rewritten yet.
+The design is done. The repo has no firmware yet.
 
 - **Design:** `.esp-architecture/` in this repo. It holds the brief and requirements (`brief/`), the manifest (`manifest/architecture.yaml`), the generated diagrams and the design decisions DEC-001 to DEC-007.
-- **Firmware:** `main/` on `development` is still the full gateway (firmware 0.4.0: LTE, MQTT over TLS, NTRIP, OTA, device certificate). The rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133), under the epic [blade-of-grass#96](https://github.com/rmx-lt/blade-of-grass/issues/96).
+- **Firmware:** none on `development` ([rmx-mower-gateway#139](https://github.com/rmx-lt/rmx-mower-gateway/issues/139) removed the full gateway). The new firmware is written from scratch in [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133), under the epic [blade-of-grass#96](https://github.com/rmx-lt/blade-of-grass/issues/96).
 - **Old code:** the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final) keeps the full gateway and its pages. The autopilot ports the communications code from it ([rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16)).
 
 ## 2. Hardware

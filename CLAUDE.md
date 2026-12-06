@@ -6,8 +6,8 @@ Goal: ESP-IDF firmware on a LilyGo T-SIM7600 (ESP32 + SIM7600G-H) that is a thin
 modem bytes unchanged between the SIM7600 and the autopilot (ESP32-P4), and sets the modem pins and the LED for the
 autopilot, over one UART with two channels (wiki Mower-Protocol §14). It holds no secrets and has no LTE, MQTT, TLS,
 NTRIP or OTA logic: the autopilot (`rmx-mower-autopilot`) runs all of that. The design is `.esp-architecture/`
-(brief, manifest, decisions DEC-nnn). The firmware in `main/` is still the full gateway until the rewrite
-(rmx-mower-gateway#133); the tag `gateway-full-final` keeps the full gateway for reference.
+(brief, manifest, decisions DEC-nnn). The repo has no firmware yet: the rewrite (rmx-mower-gateway#133) writes it
+from scratch, after the architecture. The tag `gateway-full-final` keeps the full gateway as an example only.
 
 **Read `wiki/Mower-Gateway-Knowledge.md` first** (local, in this repo; online:
 https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge). It indexes
@@ -33,7 +33,7 @@ free GPIOs; put new board or chip facts there, and keep gateway-specific knowled
 ## Environment
 
 - Windows, PowerShell primary.
-- **PlatformIO is the main tool** for building, flashing and releasing (`~/.platformio/penv/Scripts/pio.exe run -e gateway`, `-t upload`; `platformio.ini`, pinned platform 7.1.0 = ESP-IDF 6.1.0). Host tests: `pio test -e native` (CI `host-tests`). `idf.py` (ESP-IDF v6.1: `. C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1`) is a fallback and the only build for `tools/ppp_smoke` and `tools/at_bridge`. Until the rewrite, the full-gateway build needs `keys/ota_signing_key.pem` (`sign_ota.py`) and writes `sdkconfig.gateway` (gitignored).
+- **PlatformIO is the main tool** for building and flashing (`~/.platformio/penv/Scripts/pio.exe run -e gateway`, `-t upload`; `platformio.ini`, pinned platform 7.1.0 = ESP-IDF 6.1.0). It writes `sdkconfig.gateway` (gitignored). Host tests: `pio test -e native` (no tests yet: rmx-mower-gateway#136). `idf.py` (ESP-IDF v6.1: `. C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1`) is a fallback and the only build for `tools/ppp_smoke` and `tools/at_bridge`.
 - Board on **COM6** (CH9102). Opening the port resets the ESP32 (not the modem).
 - No interactive `idf.py monitor` for agents: read the serial log with a pyserial script (see the wiki page `Mower-Gateway-Tools`).
 - Related repos: `C:\Repos\esp-knowledge`, `C:\Repos\LilyGo-Modem-Series`, `C:\Repos\esp-protocols`, `C:\esp\v6.1\esp-idf`,
