@@ -24,7 +24,7 @@ PlatformIO is the main tool. `idf.py` is a fallback (wiki Mower-Gateway-Tools).
 
 ```powershell
 $pio = "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe"
-& $pio test -e native                  # host tests (none yet)
+& $pio test -e native                  # host tests (test/)
 & $pio run -e gateway -t upload        # build and flash on COM6 (when main/ exists)
 python -I -u tools\serial_log.py COM6 120
 ```
