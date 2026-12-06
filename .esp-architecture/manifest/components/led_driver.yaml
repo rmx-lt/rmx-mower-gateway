@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: led_driver
+subsystem: led
+feature: led
+layer: drivers
+hardware: [gpio_led]
+description: Sets GPIO 12, low at reset.
+interfaces:
+  - {header: led_driver.h}
+idf_requires: [esp_driver_gpio]
+requirements: [F-REQ-005]
+decisions: [DEC-004]

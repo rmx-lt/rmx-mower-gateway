@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: main
+subsystem: startup
+layer: product_functions
+description: >-
+  app_main: puts the modem pins in the safe state first, starts the LED and the modem bridge, then tells the
+  autopilot that the gateway started. The task watchdog comes from the configuration (DEC-006).
+uses: [modem_control.h, led.h, modem_bridge.h]
+decisions: [DEC-001, DEC-006, DEC-010]

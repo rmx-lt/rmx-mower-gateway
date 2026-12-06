@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: framing
+subsystem: autopilot_driver
+feature: autopilot_link
+layer: drivers
+hardware: [uart_bridge]
+description: >-
+  Builds and checks the frames on UART2 and drops bad ones. One TX task, control frames first. Its frame codec
+  (COBS, CRC-16, deframer) is pure logic with no ESP-IDF header (DEC-007, DEC-008).
+interfaces:
+  - {header: framing.h}
+idf_requires: [esp_driver_uart, freertos, esp_system]
+requirements: [F-REQ-007, F-REQ-008, NF-REQ-002, NF-REQ-003, NF-REQ-005]
+decisions: [DEC-003, DEC-007, DEC-008]

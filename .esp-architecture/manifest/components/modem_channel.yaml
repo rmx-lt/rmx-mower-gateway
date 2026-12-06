@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: modem_channel
+subsystem: channels
+feature: autopilot_link
+layer: drivers
+description: Carries the modem bytes in frames of the modem channel.
+uses: [framing.h]
+requirements: [F-REQ-001, F-REQ-007]
+decisions: [DEC-003, DEC-009]

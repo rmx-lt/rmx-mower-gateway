@@ -15,15 +15,15 @@ config:
 ---
 flowchart TD
   subgraph L1["product functions"]
-    lctr[LED controller]
-    mctr[modem controller]
-    brg[modem bridge]
+    led_controller[led controller]
+    modem_controller[modem controller]
+    modem_bridge[modem bridge]
   end
   subgraph L2["drivers"]
-    ldrv[LED driver]
-    modrv[modem operation driver]
-    apd[autopilot driver]
-    mddrv[modem data driver]
+    led_driver[led driver]
+    modem_operation_driver[modem operation driver]
+    autopilot_driver[autopilot driver]
+    modem_data_driver[modem data driver]
   end
   subgraph L3["communication"]
     gl[GPIO 12]
@@ -32,21 +32,21 @@ flowchart TD
     u1[UART1]
   end
 
-  lctr --- ldrv
-  lctr --- apd
-  mctr --- modrv
-  mctr --- apd
-  brg --- apd
-  brg --- mddrv
-  ldrv --- gl
-  modrv --- gm
-  apd --- u2
-  mddrv --- u1
+  led_controller --- led_driver
+  led_controller --- autopilot_driver
+  modem_controller --- modem_operation_driver
+  modem_controller --- autopilot_driver
+  modem_bridge --- autopilot_driver
+  modem_bridge --- modem_data_driver
+  led_driver --- gl
+  modem_operation_driver --- gm
+  autopilot_driver --- u2
+  modem_data_driver --- u1
 
   classDef layer fill:none,stroke:#888,stroke-dasharray:3 3
   classDef bus stroke:#58a6ff,stroke-width:2px
   classDef large stroke-width:4px
   class L1,L2,L3 layer
   class gl,gm,u2,u1 bus
-  class apd large
+  class autopilot_driver large
 ```

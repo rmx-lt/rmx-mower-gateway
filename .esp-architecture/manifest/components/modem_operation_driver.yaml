@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: modem_operation_driver
+subsystem: modem_operation
+feature: modem_control
+layer: drivers
+hardware: [gpio_modem]
+description: Sets PWRKEY, FLIGHT and DTR, reads STATUS, and puts the pins in the safe state when it opens.
+interfaces:
+  - {header: modem_operation_driver.h}
+idf_requires: [esp_driver_gpio]
+requirements: [F-REQ-003, F-REQ-004, F-REQ-011]
+decisions: [DEC-004]

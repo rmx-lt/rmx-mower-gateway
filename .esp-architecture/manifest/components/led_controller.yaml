@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: led_controller
+lines: [LED commands]
+subsystem: controller
+feature: led
+layer: product_functions
+description: Turns the user LED on or off on command and reports its level.
+uses: [led_driver.h, autopilot_link_led.h, autopilot_link_status.h]
+requirements: [F-REQ-005]
+decisions: [DEC-001, DEC-009]

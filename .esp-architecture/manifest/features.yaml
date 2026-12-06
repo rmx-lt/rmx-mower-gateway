@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/features.schema.json
+# Features and core groups. Other entries and main include only the api headers; a component interface is used
+# only inside its own entry (DEC-009).
+version: 1
+core:
+  - id: autopilot_link
+    description: >-
+      The bridge link to the autopilot: the frames on UART2, the modem channel and the control channel. It calls
+      the features only through the handlers they register.
+    requirements: [F-REQ-007, F-REQ-008]
+    api:
+      - {header: autopilot_link_data_in.h, implemented_by: modem_channel}
+      - {header: autopilot_link_data_out.h, implemented_by: modem_channel}
+      - {header: autopilot_link_flow.h, implemented_by: control_channel}
+      - {header: autopilot_link_modem.h, implemented_by: control_channel}
+      - {header: autopilot_link_led.h, implemented_by: control_channel}
+      - {header: autopilot_link_status.h, implemented_by: control_channel}
+features:
+  - id: modem_bridge
+    description: Copies the modem bytes between the modem and the modem channel, unchanged, and loses none.
+    requirements: [F-REQ-001, F-REQ-002]
+    api:
+      - {header: modem_bridge.h, implemented_by: to_modem_buffer}
+  - id: modem_control
+    description: >-
+      Puts the modem pins in the safe state at start, sets them on command, reports the modem status, and tells
+      the autopilot after each start.
+    requirements: [F-REQ-003, F-REQ-004, F-REQ-010, F-REQ-011]
+    api:
+      - {header: modem_control.h, implemented_by: modem_controller}
+  - id: led
+    description: Turns the user LED on or off on command.
+    requirements: [F-REQ-005]
+    api:
+      - {header: led.h, implemented_by: led_controller}

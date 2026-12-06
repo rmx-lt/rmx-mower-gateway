@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: modem_controller
+lines: [pin commands, status reports, start notice]
+subsystem: controller
+feature: modem_control
+layer: product_functions
+description: Sets the modem pins on command, reports STATUS, and tells the autopilot after each start.
+uses: [modem_operation_driver.h, autopilot_link_modem.h, autopilot_link_status.h]
+idf_requires: [freertos, esp_system]
+requirements: [F-REQ-003, F-REQ-004, F-REQ-010, F-REQ-011]
+decisions: [DEC-001, DEC-009]

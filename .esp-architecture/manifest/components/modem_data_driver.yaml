@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/component.schema.json
+version: 1
+id: modem_data_driver
+subsystem: modem_data
+feature: modem_bridge
+layer: drivers
+hardware: [uart_modem]
+description: Reads and writes the modem bytes on UART1, unchanged and not logged.
+interfaces:
+  - {header: modem_data_driver.h}
+  - {header: modem_data_driver_rx.h, includes: [modem_data_driver.h]}
+  - {header: modem_data_driver_tx.h, includes: [modem_data_driver.h]}
+idf_requires: [esp_driver_uart, freertos]
+requirements: [F-REQ-001, NF-REQ-002, NF-REQ-004]
+decisions: [DEC-004]

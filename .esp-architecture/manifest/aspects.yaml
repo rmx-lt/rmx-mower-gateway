@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/aspects.schema.json
+version: 1
+aspects:
+  - {device: sim7600, bus: uart_modem, names: [data link]}
+  - {device: sim7600, bus: gpio_modem, title: operation, names: [power, radio, sleep, status]}
+  - {device: user_led, bus: gpio_led, names: [light]}
+  - {device: autopilot_board, bus: uart_bridge, names: [messages]}
