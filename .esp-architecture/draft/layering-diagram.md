@@ -21,9 +21,9 @@ flowchart TD
   end
   subgraph L2["drivers"]
     ldrv[LED driver]
-    mop[operation]
+    modrv[modem operation driver]
     apd[autopilot driver]
-    mdl[data link]
+    mddrv[modem data driver]
   end
   subgraph L3["communication"]
     gl[GPIO 12]
@@ -34,14 +34,14 @@ flowchart TD
 
   lctr --- ldrv
   lctr --- apd
-  mctr --- mop
+  mctr --- modrv
   mctr --- apd
   brg --- apd
-  brg --- mdl
+  brg --- mddrv
   ldrv --- gl
-  mop --- gm
+  modrv --- gm
   apd --- u2
-  mdl --- u1
+  mddrv --- u1
 
   classDef layer fill:none,stroke:#888,stroke-dasharray:3 3
   classDef bus stroke:#58a6ff,stroke-width:2px
