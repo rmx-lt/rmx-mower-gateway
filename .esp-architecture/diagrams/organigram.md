@@ -1,59 +1,73 @@
 # Organigram
 
-Generated from .esp-architecture/brief/world.yaml and .esp-architecture/manifest/architecture.yaml by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
+Generated from .esp-architecture/brief/world.yaml and .esp-architecture/manifest by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
 
-Who directs whom, from the top down (`depends_on`). Shared, more than one boss: cch, frm.
+Who directs whom, from the top down (the headers each component uses). Shared, more than one boss: framing, control_channel, modem_data_driver, modem_channel.
 
 ```mermaid
 flowchart TD
   n_main["main"]
-  subgraph n_ctr["controller"]
-    subgraph n_brg["modem bridge"]
-      n_tom["to-modem buffer"]
-      n_toa["to-autopilot buffer"]
-      n_bflw["flow control"]
+  subgraph n_controller["controller"]
+    subgraph n_modem_bridge["modem bridge"]
+      n_flow_control["flow control"]
+      n_to_autopilot_buffer["to autopilot buffer"]
+      n_to_modem_buffer["to modem buffer"]
     end
-    n_mctr["modem controller"]
-    n_lctr["LED controller"]
+    n_led_controller["led controller"]
+    n_modem_controller["modem controller"]
   end
-  n_mdl["modem data driver"]
-  n_mop["modem operation driver"]
-  n_ldrv["LED driver"]
-  subgraph n_apd["autopilot driver"]
-    subgraph n_chn["channels"]
-      n_mch["modem channel"]
-      n_cch["control channel"]
+  n_modem_data_driver["modem data driver"]
+  n_modem_operation_driver["modem operation driver"]
+  n_led_driver["led driver"]
+  subgraph n_autopilot_driver["autopilot driver"]
+    subgraph n_channels["channels"]
+      n_control_channel["control channel"]
+      n_modem_channel["modem channel"]
     end
-    n_frm["framing"]
+    n_framing["framing"]
   end
+  n_uart_bridge["UART2"]
+  n_gpio_led["GPIO 12"]
   n_uart_modem["UART1"]
   n_gpio_modem["GPIO 4, 25, 32, 34"]
-  n_gpio_led["GPIO 12"]
-  n_uart_bridge["UART2"]
-  n_main --> n_ctr
-  n_mctr --> n_mop
-  n_mctr --> n_cch
-  n_lctr --> n_ldrv
-  n_lctr --> n_cch
-  n_mch --> n_frm
-  n_cch --> n_frm
-  n_mdl --> n_uart_modem
-  n_mop --> n_gpio_modem
-  n_ldrv --> n_gpio_led
-  n_frm --> n_uart_bridge
-  n_brg --> n_mdl
-  n_brg --> n_mch
-  n_brg --> n_cch
+  n_control_channel --> n_framing
+  n_flow_control --> n_control_channel
+  n_led_controller --> n_led_driver
+  n_led_controller --> n_control_channel
+  n_main --> n_modem_controller
+  n_main --> n_led_controller
+  n_main --> n_to_modem_buffer
+  n_modem_channel --> n_framing
+  n_modem_controller --> n_modem_operation_driver
+  n_modem_controller --> n_control_channel
+  n_to_autopilot_buffer --> n_modem_data_driver
+  n_to_autopilot_buffer --> n_modem_channel
+  n_to_modem_buffer --> n_modem_channel
+  n_to_modem_buffer --> n_modem_data_driver
+  n_to_modem_buffer --> n_flow_control
+  n_to_modem_buffer --> n_to_autopilot_buffer
+  n_framing --> n_uart_bridge
+  n_led_driver --> n_gpio_led
+  n_modem_data_driver --> n_uart_modem
+  n_modem_operation_driver --> n_gpio_modem
   classDef main stroke-width:3px
   class n_main main
   classDef driver stroke:#3fb950,stroke-width:2px
-  class n_mdl,n_mop,n_ldrv driver
+  class n_modem_data_driver,n_modem_operation_driver,n_led_driver driver
   classDef bus stroke:#58a6ff,stroke-width:2px
-  class n_uart_modem,n_gpio_modem,n_gpio_led,n_uart_bridge bus
+  class n_uart_bridge,n_gpio_led,n_uart_modem,n_gpio_modem bus
   classDef shared stroke:#d98e04,stroke-width:2px
-  class n_cch,n_frm shared
+  class n_framing,n_control_channel,n_modem_data_driver,n_modem_channel shared
   classDef owner fill:#8884,stroke:#aaa,stroke-width:2px
-  class n_ctr,n_brg,n_chn owner
+  class n_controller,n_modem_bridge,n_channels owner
   classDef owner_driver fill:#8884,stroke:#3fb950,stroke-width:2px
-  class n_apd owner_driver
+  class n_autopilot_driver owner_driver
 ```
+
+| Task | Component | Priority | Stack |
+|---|---|---|---|
+| `framing_rx` | framing | 12 | 3072 |
+| `framing_tx` | framing | 12 | 3072 |
+| `to_modem` | to_modem_buffer | 11 | 3072 |
+| `to_autopilot` | to_autopilot_buffer | 11 | 3072 |
+| `modem_control` | modem_controller | 5 | 3072 |

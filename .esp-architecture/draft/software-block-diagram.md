@@ -25,49 +25,49 @@ flowchart TD
     u1["UART1"]
     gm["GPIO 4, 25,<br/>32, 34"]
     gl["GPIO 12"]
-    mddrv["modem data driver"]
-    modrv["modem operation driver"]
-    ldrv["LED driver"]
-    subgraph ctr["controller"]
-      subgraph brg["modem bridge"]
-        tom["to-modem buffer"]
-        toa["to-autopilot buffer"]
-        bflw["flow control"]
+    modem_data_driver["modem data"]
+    modem_operation_driver["modem operation"]
+    led_driver["led"]
+    subgraph controller["controller"]
+      subgraph modem_bridge["modem bridge"]
+        to_modem_buffer["to modem buffer"]
+        to_autopilot_buffer["to autopilot buffer"]
+        flow_control["flow control"]
       end
-      mctr["modem controller<hr/>pin commands<br/>status reports<br/>start notice"]
-      lctr["LED controller<hr/>LED commands"]
-      brg ~~~ mctr
-      brg ~~~ lctr
+      modem_controller["modem controller<hr/>pin commands<br/>status reports<br/>start notice"]
+      led_controller["led controller<hr/>LED commands"]
+      modem_bridge ~~~ modem_controller
+      modem_bridge ~~~ led_controller
     end
-    subgraph apd["autopilot driver"]
-      subgraph chn["channels"]
-        mch["modem channel"]
-        cch["control channel"]
+    subgraph autopilot_driver["autopilot driver"]
+      subgraph channels["channels"]
+        modem_channel["modem channel"]
+        control_channel["control channel"]
       end
-      frm["framing"]
-      chn ~~~ frm
+      framing["framing"]
+      channels ~~~ framing
     end
     u2["UART2"]
   end
   subgraph ap["<b>autopilot board</b>"]
     amsg["messages"]
   end
-  mdata --- u1 --- mddrv
-  mctl --- gm --- modrv
-  lparts --- gl --- ldrv
-  mddrv --- ctr
-  modrv --- ctr
-  ldrv --- ctr
-  ctr --- apd
-  apd --- u2 --- amsg
+  mdata --- u1 --- modem_data_driver
+  mctl --- gm --- modem_operation_driver
+  lparts --- gl --- led_driver
+  modem_data_driver --- controller
+  modem_operation_driver --- controller
+  led_driver --- controller
+  controller --- autopilot_driver
+  autopilot_driver --- u2 --- amsg
   classDef bus stroke:#58a6ff,stroke-width:2px
   class u1,gm,gl,u2 bus
   classDef driver stroke:#3fb950,stroke-width:2px
-  class mddrv,modrv,ldrv driver
+  class modem_data_driver,modem_operation_driver,led_driver driver
   classDef owner fill:#8884,stroke:#aaa,stroke-width:2px
-  class ctr,brg,chn owner
+  class controller,modem_bridge,channels owner
   classDef owner_driver fill:#8884,stroke:#3fb950,stroke-width:2px
-  class apd owner_driver
+  class autopilot_driver owner_driver
   classDef device fill:none,stroke:#888
   class modem,mctl,mdata,led,lparts,ap,amsg device
 ```

@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/concurrency.schema.json
+# The tasks. Each task is on the ESP-IDF task watchdog (DEC-006). The UART interrupts are ESP-IDF's own.
+version: 1
+tasks:
+  - {id: framing_rx, component: framing, priority: 12, stack: 3072, description: "Reads UART2, checks the frames and calls the receiver of their channel."}
+  - {id: framing_tx, component: framing, priority: 12, stack: 3072, description: "Sends the frames on UART2, control frames before modem frames."}
+  - {id: to_modem, component: to_modem_buffer, priority: 11, stack: 3072, description: "Writes the to-modem buffer to UART1 and updates the flow control."}
+  - {id: to_autopilot, component: to_autopilot_buffer, priority: 11, stack: 3072, description: "Reads UART1 into the to-autopilot buffer and sends it on the modem channel."}
+  - {id: modem_control, component: modem_controller, priority: 5, stack: 3072, description: "Does the PWRKEY pulses and polls STATUS for changes."}
