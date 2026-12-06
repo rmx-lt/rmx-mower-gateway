@@ -46,8 +46,8 @@ hardware:
       kind: uart
       peripheral: UART2
       description: >-
-        Bridge link to the autopilot, TX and RX only (two autopilot pins). Pins not chosen yet, from the free GPIOs 18,
-        19, 21, 22 and 23.
+        Bridge link to the autopilot, TX and RX only (two autopilot pins), 921600 baud, 8N1, no RTS/CTS. TX GPIO 23 to
+        autopilot GPIO 33, RX GPIO 19 from autopilot GPIO 32.
   devices:
     - id: sim7600
       name: SIM7600G-H modem
@@ -66,7 +66,7 @@ interfaces:
   - id: bridge_link
     name: Bridge link
     change: evolving
-    owner: blade-of-grass (not defined yet)
+    owner: blade-of-grass (wiki Mower-Protocol §14)
     other_side: [rmx-mower-autopilot]
     between: [autopilot_board]
     description: >-

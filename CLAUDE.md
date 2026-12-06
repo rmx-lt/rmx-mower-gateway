@@ -2,15 +2,17 @@
 
 Project-wide agent rules live in the meta repo's [CLAUDE.md](https://github.com/rmx-lt/blade-of-grass/blob/development/CLAUDE.md); read it first. This file only adds what is specific to this repo.
 
-Goal: ESP-IDF firmware on a LilyGo T-SIM7600 (ESP32 + SIM7600G-H) that reaches rmx-server over
-LTE and talks to rmx-server-app with MQTT over TLS (`mqtt.rmx.lt:8883`), including firmware
-download. The firmware has no HTTPS client.
+Goal: ESP-IDF firmware on a LilyGo T-SIM7600 (ESP32 + SIM7600G-H) that is a thin modem bridge. It copies the
+modem bytes unchanged between the SIM7600 and the autopilot (ESP32-P4), and sets the modem pins and the LED for the
+autopilot, over one UART with two channels (wiki Mower-Protocol §14). It holds no secrets and has no LTE, MQTT, TLS,
+NTRIP or OTA logic: the autopilot (`rmx-mower-autopilot`) runs all of that. The design is `.esp-architecture/`
+(brief, manifest, decisions DEC-nnn). The firmware in `main/` is still the full gateway until the rewrite
+(rmx-mower-gateway#133); the tag `gateway-full-final` keeps the full gateway for reference.
 
 **Read `wiki/Mower-Gateway-Knowledge.md` first** (local, in this repo; online:
 https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge). It indexes
-verified facts about the board, the modem, the ESP-IDF setup, esp_modem/PPP, and the server contract
-(pages `Mower-Gateway-*`). The firmware is in `main/` (verified on hardware); the minimal reference is
-`tools/ppp_smoke/main/ppp_smoke.c`. Update the `wiki/` pages in the same PR when you learn something new or find a fact
+verified facts about the board, the modem, the ESP-IDF setup and esp_modem/PPP (pages `Mower-Gateway-*`). The
+minimal modem reference is `tools/ppp_smoke/main/ppp_smoke.c`. Update the `wiki/` pages in the same PR when you learn something new or find a fact
 wrong (mark what you verified on hardware and when), per
 [Wiki-Policy](https://github.com/rmx-lt/blade-of-grass/blob/development/wiki/Wiki-Policy.md).
 
@@ -31,7 +33,7 @@ free GPIOs; put new board or chip facts there, and keep gateway-specific knowled
 ## Environment
 
 - Windows, PowerShell primary.
-- **PlatformIO is the main tool** for building, flashing and releasing (`~/.platformio/penv/Scripts/pio.exe run -e gateway`, `-t upload`; `platformio.ini`, pinned platform 7.1.0 = ESP-IDF 6.1.0; `tools/release.ps1`). `idf.py` (ESP-IDF v6.1: `. C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1`) is a fallback and the only build for `tools/ppp_smoke` and `tools/at_bridge`. PlatformIO needs `keys/ota_signing_key.pem` (`sign_ota.py` signs the image) and writes `sdkconfig.gateway` (gitignored, holds credentials).
+- **PlatformIO is the main tool** for building, flashing and releasing (`~/.platformio/penv/Scripts/pio.exe run -e gateway`, `-t upload`; `platformio.ini`, pinned platform 7.1.0 = ESP-IDF 6.1.0). Host tests: `pio test -e native` (CI `host-tests`). `idf.py` (ESP-IDF v6.1: `. C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1`) is a fallback and the only build for `tools/ppp_smoke` and `tools/at_bridge`. Until the rewrite, the full-gateway build needs `keys/ota_signing_key.pem` (`sign_ota.py`) and writes `sdkconfig.gateway` (gitignored).
 - Board on **COM6** (CH9102). Opening the port resets the ESP32 (not the modem).
 - No interactive `idf.py monitor` for agents: read the serial log with a pyserial script (see the wiki page `Mower-Gateway-Tools`).
 - Related repos: `C:\Repos\esp-knowledge`, `C:\Repos\LilyGo-Modem-Series`, `C:\Repos\esp-protocols`, `C:\esp\v6.1\esp-idf`,
@@ -39,15 +41,15 @@ free GPIOs; put new board or chip facts there, and keep gateway-specific knowled
 
 ## Must-know pitfalls
 
-- esp_modem's default DTE pins (tx 25, rx 26, rts 27, cts 23) are wrong here: use TX 27, RX 26, no RTS/CTS.
-- FLIGHT (GPIO25) HIGH, DTR (GPIO32) LOW. PWRKEY (GPIO4) HIGH 500 ms toggles power: send `AT` first.
-- MQTT and cJSON are not in ESP-IDF v6: use `espressif/mqtt`, `espressif/cjson`.
-- Broker forces client id = username; ACL limits each login to its topics. Forbidden SUB/PUB fail silently.
-- Firmware chunks are about 4 KB. `mqtt_link` sets the esp-mqtt receive buffer to 8192 bytes and still reassembles `MQTT_EVENT_DATA` fragments.
+- Modem UART: UART1, TX 27, RX 26, 115200 8N1, no RTS/CTS (esp_modem's default pins tx 25, rx 26, rts 27, cts 23 are wrong here).
+- Bridge link: UART2, TX GPIO23 to P4 GPIO33, RX GPIO19 from P4 GPIO32, 921600 8N1, no RTS/CTS, no reset line.
+- Safe state at start: FLIGHT (GPIO25) HIGH, DTR (GPIO32) LOW, PWRKEY (GPIO4) LOW, LED (GPIO12) LOW. PWRKEY HIGH 500 ms toggles the modem's power: the gateway never pulses it by itself.
+- GPIO12 (LED) is a strapping pin: keep it low at reset.
+- The gateway never reads, changes or logs the modem bytes.
 
 ## Rules
 
 - This repo is public (Apache-2.0): never commit passwords, tokens, IMEI/ICCID/IMSI, or personal data.
-  The board makes its own key (NVS, never printed); the certificate goes in via `tools/provision_cert.ps1`. Fallback passwords go in NVS only (`tools/provision_nvs.ps1`), never in `sdkconfig`. Never run provision_nvs.ps1 on a board that has a key: it wipes NVS. Server secrets stay on the VPS; never print them.
-- VPS changes (new MQTT users, ACL) follow `rmx-server-infra/CLAUDE.md` and need the user's OK.
+  The gateway holds no key, certificate or password (NF-REQ-004). Server secrets stay on the VPS; never print them.
+- VPS changes follow `rmx-server-infra/CLAUDE.md` and need the user's OK.
 - Flashing the board is fine (it's the dev board for this project); say what you flashed.

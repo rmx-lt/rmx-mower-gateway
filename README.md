@@ -1,49 +1,42 @@
 # rmx-mower-gateway
 
-Part of **Blade of Grass** (open-source robotic mower). Firmware for
-the cellular link of the rmx-mower: an ESP32 + SIM7600G-H board (LilyGo T-SIM7600)
-that connects over LTE to **rmx-server** and talks to **rmx-server-app** with
-**MQTT over TLS**. ESP-IDF v6.1, esp_modem (PPP), mbedTLS, esp-mqtt.
+Part of **Blade of Grass** (open-source robotic mower). Firmware for the modem bridge of the rmx-mower: the
+ESP32 on a LilyGo T-SIM7600 board, next to the SIM7600G-H LTE modem. It copies the modem bytes unchanged in both
+directions. The other end is the autopilot (ESP32-P4, [rmx-mower-autopilot](https://github.com/rmx-lt/rmx-mower-autopilot)). It
+also sets the modem pins and the LED for the autopilot. The autopilot runs LTE, MQTT over TLS, NTRIP and OTA.
+ESP-IDF v6.1.
 
-- **Docs:** [Mower-Gateway](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway) on the wiki
-  (remote commands, OTA, error codes) and the
-  [knowledge index](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge)
-  (board, modem, ESP-IDF, PPP, server contract, plan). The pages live in this repo's `wiki/` folder;
-  rules: [Wiki-Policy](https://github.com/rmx-lt/blade-of-grass/blob/development/wiki/Wiki-Policy.md).
+The firmware in `main/` is still the full gateway (LTE, MQTT, OTA). The rewrite is
+[rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The tag `gateway-full-final`
+keeps the full gateway for reference.
+
+- **Docs:** [Mower-Gateway](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway) on the wiki and the
+  [knowledge index](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge) (board, modem,
+  ESP-IDF, PPP). The bridge link is in
+  [Mower-Protocol §14](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Protocol#14-bridge-link-uart).
+  The design is in `.esp-architecture/`. The pages live in this repo's `wiki/` folder. Rules:
+  [Wiki-Policy](https://github.com/rmx-lt/blade-of-grass/blob/development/wiki/Wiki-Policy.md).
 - **Work:** issues on the [Blade of Grass project](https://github.com/orgs/rmx-lt/projects/1).
 
-## Build, configure, flash (PowerShell)
+## Build, test, flash (PowerShell)
 
-PlatformIO is the main tool; `idf.py` is a fallback (wiki Mower-Gateway-Tools).
+PlatformIO is the main tool. `idf.py` is a fallback (wiki Mower-Gateway-Tools).
 
 ```powershell
 $pio = "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe"
-& $pio run -e gateway                  # build + sign (needs keys\ota_signing_key.pem)
-& $pio run -e gateway -t menuconfig    # "rmx gateway": APN, broker URL (no logins, no passwords)
-& $pio run -e gateway -t upload        # flash on COM6
-tools\provision_cert.ps1 -Name mower-02   # new board: CSR for that name, sign it, store the certificate
+& $pio test -e native                  # host tests of components/rmx_codec
+& $pio run -e gateway -t upload        # build and flash on COM6
 python -I -u tools\serial_log.py COM6 120 --until STARTUP
 ```
-
-The only identity is a client certificate; there are no passwords on the board. A new board:
-flash, then `tools\provision_cert.ps1 -Name <name>`. The board makes its own ECDSA P-256 key on first
-boot (NVS `creds/key`, never printed) and, until it has a certificate, only logs that it does not connect.
-The script asks it over the serial port for a CSR with CN `<name>` (the name is used for that CSR only),
-has the device CA sign it (`device-ca.ps1`, asks for the issuing passphrase) and writes the chain
-(device + issuing certificate) back into `creds/chain`, leaving the key and every other NVS key alone.
-Then the board logs in on port 8884 and takes its name (MQTT login and the `<name>` in `mower/<name>/...`)
-from the certificate CN. Flashing (`-t upload`) and OTA leave NVS alone; erasing the flash removes it, key
-included (a new key needs a new certificate).
 
 ## Layout
 
 ```
-main/        the firmware: board, cell (esp_modem PPP), mqtt_link, remote_cmd, ota, metrics, usage
-tools/       at_bridge (AT console firmware), at_session.py (AT script), ppp_smoke (PPP + TLS test),
-             mqtt_cmd.ps1 (remote commands), mqtt_watch.ps1 (read the gateway topics), release.ps1 (signed OTA release),
-             provision_cert.ps1 + cert_serial.py (client certificate provisioning)
-version.txt  firmware version (PROJECT_VER), bump it for every OTA release
-certs/       ISRG Root X1/X2 PEMs (public CA roots for rmx.lt's Let's Encrypt chain)
+.esp-architecture/  brief (requirements), manifest, diagrams, design decisions
+main/               the firmware (full gateway until #133)
+components/         rmx_codec: pure C codecs with host tests in test/
+tools/              at_bridge (AT console firmware), at_session.py (AT script), ppp_smoke (PPP test),
+                    serial_log.py (read the log)
 ```
 
 ## License

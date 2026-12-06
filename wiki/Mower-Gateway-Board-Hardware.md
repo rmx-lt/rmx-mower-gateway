@@ -42,6 +42,20 @@ From LilyGo `examples/*/utilities.h` (`LILYGO_SIM7600X` block) and the README pi
 | I2C (free) | SDA 21, SCL 22 | | free for sensors |
 | GPS power | modem AUXVDD (`AT+CGPS…`, "GPIO 127" in TinyGSM) | | not an ESP pin |
 
+## Bridge link to the autopilot (UART2)
+
+Decided 2026-12-06, not verified on hardware yet. Protocol: [Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart).
+
+| Signal | Gateway GPIO | Autopilot (P4) GPIO | Settings |
+|---|---|---|---|
+| UART2 TX | **23** | 33 (RX) | 921600 baud, 8N1 |
+| UART2 RX | **19** | 32 (TX) | no RTS/CTS |
+| GND | GND | GND | |
+
+GPIO 18, 21 and 22 stay free. There is no reset line between the boards.
+
+## Notes on the modem wiring
+
 - **No RTS/CTS is wired to the ESP32.** Use `flow_control = NONE` and pass
   `UART_PIN_NO_CHANGE` / `-1` for RTS/CTS. (`AT+IFC?` reports `0,0`.)
 - GPIO 4, 25, 26, 27, 32, 33 are also exposed on the headers. LilyGo: **don't connect anything** to them.

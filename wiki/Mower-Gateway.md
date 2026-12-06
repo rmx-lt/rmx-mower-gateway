@@ -1,246 +1,45 @@
-# Mower-Gateway: rmx-mower-gateway
+# Mower-Gateway
 
-Part of **Blade of Grass** (open-source robotic mower). Firmware for
-the cellular link of the rmx-mower: an ESP32 + SIM7600G-H board that connects over LTE
-to **rmx-server** and talks to **rmx-server-app** with **MQTT over TLS** only.
+The gateway is the modem bridge of the mower. It is the ESP32 on a LilyGo T-SIM7600 board, next to the SIM7600G-H LTE modem. The autopilot (ESP32-P4, [Mower-Autopilot](Mower-Autopilot)) runs all of the mower firmware, the communications included. It reaches the modem through the gateway.
 
-- Hardware: LilyGo T-SIM7600 (ESP32-WROVER-E N16R8, SIM7600G-H)
-- Framework: ESP-IDF v6.1, esp_modem (PPP), mbedTLS, esp-mqtt
-- Server: `mqtts://mqtt.rmx.lt:8884` (client certificate)
+The gateway does three jobs:
 
-## Status
+- It copies the bytes between the modem and the autopilot unchanged, in both directions. AT commands, CMUX and PPP pass through. The gateway does not read them.
+- It sets the modem pins (PWRKEY, FLIGHT, DTR) and the blue LED when the autopilot asks, and it reports the modem's STATUS pin.
+- It carries both on one UART with two channels: the bridge link, [Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart).
 
-Firmware working on the hardware: over LTE (PPP) it logs in to the broker with its
-client certificate (name = certificate CN, e.g. `mower-01`) and speaks the gateway's side of
-[Mower-Protocol](Mower-Protocol) (issue 61, verified 2026-11-15, see [Mower-Gateway-Server-Contract](Mower-Gateway-Server-Contract)):
-the retained status `mower/<name>/gateway/status` (last will `offline`), the retained `gateway/state`,
-the metric catalogue `gateway/metrics/…`, `gateway/telemetry` (signal, system, data usage), commands on
-`gateway/cmd` with acks on `gateway/cmd/ack`, monitor streams on `gateway/monitor`. A new image is requested as MQTT
-chunks on `gateway/fw/req` and written from `gateway/fw/chunk`. Clean session, keep-alive 15 s. The firmware has no HTTPS
-client. The NTRIP client runs (see "NTRIP client" below, issue 63); the link to the autopilot board is not in the firmware yet (issue 62).
-Verified 2026-11-15 on the board over LTE against the deployed server ([issue 65](https://github.com/rmx-lt/rmx-mower-gateway/issues/65)),
-commands sent through the server's API:
-an `ota` from 0.3.0 to 0.4.0 (749568 bytes) downloaded over `gateway/fw`, restarted into `ota_1` and sent the final `done`
-ack with the same command id 2 minutes after the command;
-an image built with an unreachable broker port did not confirm, 0.4.0 booted again and the command ended `failed` with
-`rolled_back` 7 minutes after the command (300 s confirm time);
-a monitor stream with `hold` 60 stopped 10 s after `mower/status/server` went `offline` and did not start again when the
-server came back 24 s later.
-Older text below that names the unprefixed topics (`mower/<name>/status`, `cmd`, `fw/…`) describes firmware up to 0.3.x. Verified 2026-11-10: a USB flash of 0.3.0 passed the MQTT self-test, an unknown
-file returned `not_found` and left 0.3.0 running, and `ota` of `0.3.1.bin` (729088 bytes,
-178 chunks) wrote the image, matched the chunk-header SHA-256, rebooted into `ota_1`, and
-confirmed on the first MQTT connect. A reset at 10% was a clean retry from the first chunk.
-Verified 2026-11-11: with the certificate as the only login (no password code left), the board
-booted 0.3.3 after an OTA from 0.3.2, logged `login: client certificate` and passed the MQTT self-test.
-The records protocol (`create`/`list`/`delete` on `mower/<name>/req|res`) and the "probe" naming were
-removed in [issue 52](https://github.com/rmx-lt/rmx-mower-gateway/issues/52) (the server dropped them).
-The old "self-test" log lines are now `mqtt connect: PASS` and `STARTUP OK`; Kconfig options are
-`CONFIG_GATEWAY_*` (menu "rmx gateway"), the PlatformIO env is `gateway`, the project `rmx_mower_gateway`.
-NVS keys (`creds/key`, `creds/chain`) did not change. The older "self-test" notes below are history.
-Details: [Mower-Gateway-Plan](Mower-Gateway-Plan).
+The gateway holds no key, certificate or password, and has no MQTT, TLS, NTRIP, OTA, Wi-Fi or Bluetooth. The goal is a design that is as close as possible to one ESP board with the modem on its own UART.
 
-## Build, configure, flash (PowerShell)
+## 1. Status
 
-PlatformIO is the main tool (since 2026-11-14); `idf.py` is a fallback, see [Mower-Gateway-Tools](Mower-Gateway-Tools).
+The design is done. The firmware is not rewritten yet.
 
-```powershell
-$pio = "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe"
-& $pio run -e gateway                  # build + sign (needs keys\ota_signing_key.pem)
-& $pio run -e gateway -t menuconfig    # "rmx gateway": APN, broker URL (no logins, no passwords)
-& $pio run -e gateway -t upload        # flash on COM6
-& $pio test -e native                  # host unit tests of components/rmx_codec (needs gcc on PATH; CI runs them on every PR)
-tools\provision_cert.ps1 -Name mower-02   # new board: CSR with that name, sign it, store the certificate (wiki Device-CA)
-python -I -u tools\serial_log.py COM6 120 --until STARTUP
-```
+- **Design:** `.esp-architecture/` in this repo. It holds the brief and requirements (`brief/`), the manifest (`manifest/architecture.yaml`), the generated diagrams and the design decisions DEC-001 to DEC-007.
+- **Firmware:** `main/` on `development` is still the full gateway (firmware 0.4.0: LTE, MQTT over TLS, NTRIP, OTA, device certificate). The rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133), under the epic [blade-of-grass#96](https://github.com/rmx-lt/blade-of-grass/issues/96).
+- **Old code:** the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final) keeps the full gateway and its pages. The autopilot ports the communications code from it ([rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16)).
 
-### Identity: client certificate only
+## 2. Hardware
 
-One image fits every board; the identity lives in the board's NVS partition (`creds` namespace).
-[Issue 43](https://github.com/rmx-lt/rmx-mower-gateway/issues/43). Verified on the board: the key,
-CSR, chain write and clear 2026-11-10; the live login on 8884 with the real CA (cert serial 01,
-CN `mower-01`), the self-test and an OTA to 0.3.2 over MQTT 2026-11-11; the password code was removed
-afterwards and 0.3.3 (without it) arrived by OTA with the key and chain untouched, logged
-`login: client certificate` and passed the self-test (2026-11-11).
+| Link | Pins on the gateway | Settings |
+|---|---|---|
+| Modem data (UART1) | TX GPIO27, RX GPIO26 | 115200 baud, 8N1, no RTS/CTS |
+| Modem pins | PWRKEY GPIO4, FLIGHT GPIO25, DTR GPIO32 (outputs), STATUS GPIO34 (input) | |
+| User LED | GPIO12 (high = on) | A strapping pin: low at reset |
+| Bridge link (UART2) | TX GPIO23 to P4 GPIO33, RX GPIO19 from P4 GPIO32 | 921600 baud, 8N1, no RTS/CTS |
 
-- `key`: ECDSA P-256 private key (PEM), generated by the board at first boot (PSA, with the ADC
-  noise source on because no radio feeds the ESP32 RNG), never printed or sent. Survives reboots,
-  `idf.py flash` and OTA. Lost only with `erase-flash`.
-- `chain`: PEM, device certificate followed by the issuing CA certificate (`<name>.chain.pem` of
-  `device-ca.ps1 sign`, wiki Device-CA). The firmware accepts it only when the subject is a single
-  valid CN (`[A-Za-z0-9_-]{1,32}`) and the certificate matches the key.
-- The device name is the certificate CN and nothing else: no NVS `device`, no Kconfig default. A
-  blank board has no name until it gets a certificate, so the name for the first CSR is given to
-  `tools\provision_cert.ps1 -Name <name>`, which sends `RMX-CSR <name>`; the board does not store it.
-- Boot without a valid `chain`: the board logs `no client certificate: not connecting` every 30 s,
-  starts no modem and no MQTT, and waits for provisioning on the serial port.
-- Boot with `chain`: MQTT goes to `CONFIG_GATEWAY_MQTT_CERT_URI` (default `mqtts://mqtt.rmx.lt:8884`)
-  with `credentials.authentication.certificate` = chain and `.key` = key, no password; username and
-  client id are the CN. The server is checked against the ISRG bundle.
-- Serial commands (UART0, 115200, one line each): `RMX-CSR <name>` prints a CSR with CN `<name>`
-  (`RMX-CERT-ERR name` if invalid); `RMX-CERT-BEGIN` / PEM lines / `RMX-CERT-END` stores a chain
-  (answer `RMX-CERT-OK <cn>` or `RMX-CERT-ERR <reason>`, then restart); `RMX-CERT-CLEAR` deletes
-  `chain` and restarts. They write only the `chain` key, so the key stays. Anyone with the serial
-  port can replace or remove the certificate but cannot read the key. Flash and NVS encryption (key
-  theft from a stolen board) is a follow-up.
+The board facts are in [Mower-Gateway-Board-Hardware](Mower-Gateway-Board-Hardware). The wiring between the boards is in [Mower-Hardware](Mower-Hardware).
 
-Provisioning a new board end to end (needs the device CA, wiki Device-CA, and its passphrase):
+**Safe state at start:** PWRKEY low, FLIGHT high (radio on), DTR low (modem awake), LED off. The gateway never pulses PWRKEY by itself, so a gateway restart does not turn the modem off.
 
-1. `pio run -e gateway -t upload` (or `idf.py -p COM6 flash`). The board makes its key and waits.
-2. `tools\provision_cert.ps1 -Name mower-02`: resets the board, asks for the CSR, runs
-   `device-ca.ps1 sign` (asks for the issuing passphrase), sends the chain over serial.
-3. The board answers `RMX-CERT-OK mower-02`, restarts, logs `login: client certificate` and
-   connects. The broker side (ACL `mower/%u/#`, CRL) needs no per-device password.
-4. `python -I -u tools\serial_log.py COM6 120 --until STARTUP` shows the startup.
+## 3. Requirements
 
-Verified 2026-11-11 on the existing board: `RMX-CSR mower-01` gives a CSR with CN `mower-01` (`openssl
-req -verify` OK) and an invalid name is refused. Not verified on hardware: the blank-board path (no
-certificate, no connection) and the first CSR with `-Name`, because proving it would mean removing
-the working board's certificate.
+What the firmware must do is in [`.esp-architecture/brief/requirements.md`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/.esp-architecture/brief/requirements.md): copy modem bytes unchanged (F-REQ-001), lose no byte (F-REQ-002), set the pins and the LED and report STATUS (F-REQ-003 to F-REQ-005), carry two channels in frames with a CRC (F-REQ-007, F-REQ-008), tell the autopilot after a start (F-REQ-010), and leave the modem alone at start (F-REQ-011). The limits: the full modem rate in both directions, less than 5 ms of delay, no secrets, and host tests for the pure logic (NF-REQ-001 to NF-REQ-005).
 
-TLS trusts only ISRG Root X1 + X2 ([`certs/rmx-ca-bundle.pem`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/certs/rmx-ca-bundle.pem)), not
-ESP-IDF's full Mozilla bundle. An `sdkconfig` made before 0.2.3 still has the full bundle:
-in menuconfig, *Component config → mbedTLS → Certificate Bundle*, set *Default certificate
-bundle options* to *Use no default certificates bundle* and enable *Add custom certificates
-to the default bundle* with path `certs/rmx-ca-bundle.pem` (or copy the four TLS lines from
-`sdkconfig.defaults` into `sdkconfig`).
+## 4. Build and flash
 
-## Send a command from the PC
+PlatformIO is the main tool. The commands are in [Mower-Gateway-Tools](Mower-Gateway-Tools) and the repo README.
 
-```powershell
-tools\mqtt_cmd.ps1 ping
-tools\mqtt_cmd.ps1 restart
-tools\mqtt_cmd.ps1 ota -Version 0.4.0 -Size 851234   # file = 0.4.0.bin; see "Firmware updates"
-tools\mqtt_cmd.ps1 monitor_start -Session m-1 -Metrics usage.total.up,usage.total.down -Rate 2 -Hold 20
-tools\mqtt_cmd.ps1 monitor_stop -Session m-1
-tools\mqtt_cmd.ps1 ping -Id c-1 -Repeat 1       # the same id twice: the same ack twice
-tools\mqtt_watch.ps1 -Seconds 120               # state, catalogue, telemetry, monitor, acks
-```
+## 5. More
 
-Commands: `ping restart ota monitor_start monitor_stop ntrip_set ntrip_clear` ([Mower-Protocol](Mower-Protocol) §5, §6.4, §15; details in
-[Mower-Gateway-Server-Contract](Mower-Gateway-Server-Contract)). Each carries
-`expires_at` (now + `-TtlS`, default 60 s). `status` and `gps` were removed (the modem's GNSS is not used; the data
-is in `gateway/state` and `gateway/telemetry`). `autopilot_reset` answers `failed` until issue 62 wires the line.
-`ntrip_set` carries the caster password, so the PC tool does not send it: rmx-server-app sends it from its environment
-(see "NTRIP client"). The scripts log in as `app`; the broker forces client id `app`, so two of them at the same
-time disconnect each other. Needs the Mosquitto clients for Windows and `ssh rmx-vps`.
-
-## NTRIP client
-
-`main/ntrip.c` (issue 63; Mower-Protocol §13, §6.2, §6.4). Firmware done and verified on the board 2026-11-20; the RTK
-fix itself waits for the autopilot (issue 62).
-
-- **Settings**: `ntrip_set` (`host`, `port`, `mountpoint`, `user`, `password`, each up to 64 characters) stores them in
-  NVS namespace `ntrip` (keys `host port mount user pass`) and reconnects at once; `ntrip_clear` erases them. Registered
-  with `CMD_SECRET_ARGS`: the command is never logged beyond its name and id. Settings the request cannot carry
-  (control characters, a space in host or mount point, `:` in the user, port out of range) get `bad_request`. The
-  password is only in NVS and in the request sent to the caster; the log names host, port and mount point only.
-- **Who sends the settings**: rmx-server-app (`internal/mower/ntrip.go`) from its `NTRIP_*` environment. It sends
-  `ntrip_set` when the gateway's state arrives and it has no fingerprint of acknowledged settings, a different one,
-  or the state says `ntrip: "off"`; so after `ntrip_clear` the server sends the settings again within a second.
-  Removing them for good means removing `NTRIP_*` on the server (it then sends `ntrip_clear`).
-- **Session**: its own TCP socket over PPP (task `ntrip`, priority 6, 4096 stack, watched by the liveness check).
-  NTRIP rev 1 (`HTTP/1.0`, the caster answers `ICY 200 OK`), the GGA sentence after the headers and then again every
-  10 s (LitPOS needs it), corrections to the sink that the board link sets (`ntrip_set_sink`, issue 62; until then
-  they are counted and dropped). No bytes for 30 s, a closed socket or a PPP loss end the session; the next try is
-  10 s later, doubling to 120 s; a refused login or mount point waits 120 s.
-- **State**: `ntrip` in `gateway/state`: `off` (no settings), `waiting` (no GGA with a position yet; `ntrip_feed_gga`
-  from the board link), `connecting`, `streaming`, `error` (401 or no such mount point). `streaming` sets the
-  `GW_NTRIP_STREAM` link bit (heartbeat bit 2 once the board link exists).
-- **Metrics**: `usage.ntrip.up|down` (bytes of the TCP payload: request, positions, answer, corrections), part `usage`,
-  catalogue revision 2.
-- **Bench without the autopilot**: `CONFIG_GATEWAY_TEST_NTRIP_GGA=y` (default off) feeds a fixed GGA of a public
-  place (Vilnius Cathedral Square) at boot.
-
-Verified 2026-11-20 with the test GGA, against the server's caster settings:
-- the server sent `ntrip_set` on the first state with `ntrip: "off"`; the client answered `done`, the caster
-  `ICY 200 OK` 0.4 s later, state `streaming`;
-- corrections about 1.1 KB/s: `usage.ntrip.down` 68 009 → 135 372 bytes in 60 s, `usage.ntrip.up` 569 → 1001
-  (one GGA per 10 s);
-- after a reset the stored settings streamed 6 s after boot, before MQTT was up;
-- `ntrip_clear` → `done`, state `off` within 1 s (then the server sent the settings again, streaming 0.2 s later);
-- a forced PPP drop (`cell_reconnect()` from a bench-only command): PPP back after 2 s, streaming again 10.5 s after
-  the loss (the 10 s retry);
-- the `ntrip` task's smallest free stack was 2420 of 4096 bytes.
-
-## Firmware updates (OTA)
-
-The device downloads a new image as MQTT chunks into the spare app slot (`partitions.csv`:
-two 4 MB slots), checks it, boots it, and keeps it only if it reaches the MQTT broker within
-`CONFIG_GATEWAY_OTA_CONFIRM_S` (300 s). Otherwise the previous image boots again. Code:
-[`main/ota.c`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/main/ota.c).
-The byte layout is wiki [Server-App](Server-App#firmware-over-mqtt). The device side is
-[Mower-Gateway-Server-Contract](Mower-Gateway-Server-Contract).
-
-- **Project name.** The project is now `rmx_mower_gateway` (was `rmx_mower_modem_probe`). The project-name
-  check in `ota.c` accepts that one rename: a board still running the old name may update to an image named
-  `rmx_mower_gateway`; after that the names must match as before.
-- **Signed images.** OTA images must be signed with our RSA-3072 key (Secure Boot V2 scheme,
-  `CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT` and `CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT`).
-  `esp_ota_end` checks that signature before `esp_ota_set_boot_partition`. The running
-  firmware only accepts an update signed with the same key as itself. There is no hardware
-  Secure Boot: no eFuses are burned, and USB flashing works as before.
-- **Whole-image SHA-256.** Every chunk header carries the SHA-256 of the file. The device
-  hashes the bytes it wrote and compares them before `esp_ota_set_boot_partition`.
-- **File name.** The `ota` command's `version` selects `<version>.bin`, a file in the server's
-  firmware folder (wiki [Server-Infra](Server-Infra#firmware-images-ota) §10). An optional `file` names the file
-  instead (the legacy `url` is gone). The device does not open HTTPS.
-- **Report.** The final ack comes from the new image (Mower-Protocol §6.5): the command id is kept in NVS across the
-  restart; once the new image has confirmed itself and the server link is up it sends `done` with
-  `{"version","previous","partition"}` (`previous` also shows in `gateway/state`: the image stores it when it confirms, and the first state on the server-link edge waits for that, so no state after an update has `"previous": null`; issue 108, verified 2026-11-20: OTA 0.4.0-pr108a → pr108b gave one state with `previous` 0.4.0-pr108a, then the `done` ack). If the new image does not confirm,
-  the old one boots again and sends `failed` with `rolled_back`. The retained `mower/<name>/firmware` topic is gone.
-- **Retries.** One chunk request is open at a time. After 10 s without an answer the same chunk is requested again
-  with a new request id, up to 5 times in a row; then the update ends with `download_failed` (so does an error
-  answer from the server). Bytes already written stay. A reset of the board drops the progress; the next `ota`
-  command starts again. The running firmware is untouched until the whole image checks out.
-  Verified 2026-11-19 (issue 15): a 60 s radio outage mid-download resumed at the missing chunk and finished; a 15-minute
-  outage ended `download_failed` after the 5 retries (~11 min), but that ack was lost offline (issue 88). A crash on
-  boot rolled back after one crash, an image signed with another key was refused (`bad_image`). Details:
-  [Mower-Gateway-Plan](Mower-Gateway-Plan).
-
-One-time setup (the bootloader can't be updated over the air, so this needs USB):
-
-```powershell
-mkdir keys
-espsecure generate-signing-key --version 2 --scheme rsa3072 keys\ota_signing_key.pem
-# back up keys\ota_signing_key.pem offline: without it, no more OTA (only a USB flash with a new key)
-~\.platformio\penv\Scripts\pio.exe run -e gateway -t upload
-tools\provision_cert.ps1 -Name mower-01   # client certificate (name = certificate CN)
-```
-
-An existing `sdkconfig.gateway` (`sdkconfig` for idf.py) keeps its old values: add the OTA block from `sdkconfig.defaults`
-to it (or set the same options in menuconfig) before that build. The same goes for the two FreeRTOS options at the end
-(`CONFIG_FREERTOS_USE_TRACE_FACILITY`, `CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS`, needed for the `system.cpu` metrics):
-delete `sdkconfig.gateway` or add them.
-
-Each release:
-
-```powershell
-# bump version.txt (the device refuses the version it already runs)
-tools\release.ps1 -Send    # PlatformIO build + sign, check version and signature, upload, send the ota command
-tools\mqtt_watch.ps1      # gateway/state shows firmware, previous and partition; the final ack arrives on gateway/cmd/ack
-```
-
-The `ota` command: `{"id":"…","cmd":"ota","version":"0.2.5","file":"0.2.5.bin","size":851234}`.
-`file` defaults to `<version>.bin`. It acks `accepted` at once, then (from the new image, after the restart)
-`done`, or an error: `busy`, `same_version`, `low_signal`, `bad_image` (wrong project or version, bad
-signature or SHA-256), `bad_size`, `download_failed`, `rolled_back`, `bad_request`, `failed`. The signed PlatformIO image of 0.3.0 / 0.3.1 (2026-11-10) is 729088 bytes
-(RAM 20752/327680, flash 706493/4194304), plus a 64-byte header on each 4096-byte chunk.
-The 0.3.1 download took 97 s (178 chunks). The esp-mqtt receive buffer is 8192 bytes so
-that frame arrives in one event; a fragmented `MQTT_EVENT_DATA` is still reassembled.
-
-## Layout
-
-```
-main/        the firmware: board, cell (esp_modem PPP), mqtt_link, remote_cmd, ota, gwstate (boot, state),
-             metrics (catalogue, telemetry, monitor), usage (data counters); see Mower-Gateway-Architecture
-tools/       at_bridge (AT console firmware), at_session.py (AT script), ppp_smoke (PPP + TLS test),
-             mqtt_cmd.ps1 (remote commands), mqtt_watch.ps1 (read the gateway topics), release.ps1 (signed OTA release)
-version.txt  firmware version (PROJECT_VER), bump it for every OTA release
-components/  rmx_codec: pure C codecs (firmware chunk header; board link COBS/CRC-16 frames, reliable delivery, offline queue), no ESP-IDF includes, host-tested
-test/        Unity host tests (pio test -e native, workflow host-tests)
-certs/       ISRG Root X1/X2 PEMs (public CA roots for rmx.lt's Let's Encrypt chain)
-```
-
-## License
-
-[Apache-2.0](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/LICENSE).
+- [Mower-Gateway-Knowledge](Mower-Gateway-Knowledge): the index of the gateway pages.
+- [Mower-Gateway-Architecture](Mower-Gateway-Architecture): the firmware structure.
