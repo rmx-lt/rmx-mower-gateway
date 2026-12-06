@@ -87,3 +87,9 @@ Verified on hardware 2026-11-08, with the full gateway:
 - A changed `version.txt` is only picked up after a CMake reconfigure: delete `.pio/build/gateway/CMakeCache.txt`, then build.
 - Flashing with `pio ... -t upload` keeps NVS; the CH9102 auto-reset works with the default settings (no `monitor_rts`/`monitor_dtr` override needed); `serial_log.py` also works as before.
 - The full gateway's OTA, signing (`sign_ota.py`) and release (`release.ps1`) steps are at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Tools.md).
+
+## Host tests
+
+Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml`).
+- `pio test -e native` builds the pure files of DEC-008 with a PC compiler and runs the Unity tests in `test/`. Each test file includes the `.c` file it tests by path, so the environment needs no source filter. The native platform needs a C compiler on PATH (`C:\mingw64\bin` here).
+- `sh test/check_glue.sh` compiles the glue of `control_channel` and `flow_control` with `gcc -std=c99 -Wall -Wextra -Werror -fsyntax-only` against stub ESP-IDF headers in `test/stubs/`. The stubs are not part of the firmware build. This check goes away when `main/` exists (rmx-mower-gateway#138).
