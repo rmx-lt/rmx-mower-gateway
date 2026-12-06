@@ -32,7 +32,7 @@ PC         COM6 (CH9102); ESP-IDF v6.1: . C:\Espressif\tools\Microsoft.v6.1.Powe
 SIM/APN    Tele2 LT "PILDYK", APN "internet", LTE band 1, CGNAT IP
 Data path  esp_modem PPP (ESP_MODEM_DCE_SIM7600) on the autopilot, through the bridge
 Secrets    none on the gateway (NF-REQ-004)
-Firmware   main/ is still the full gateway until rmx-mower-gateway#133; tag gateway-full-final keeps it
+Firmware   none yet; rewrite rmx-mower-gateway#133; tag gateway-full-final keeps the full gateway
 Options    issue 19 (2026-11-20, measured on the full gateway): pause-PPP vs CMUX, no modem-MQTT fallback, modem awake while working
 ```
 

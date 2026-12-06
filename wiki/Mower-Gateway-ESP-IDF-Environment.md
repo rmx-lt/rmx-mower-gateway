@@ -37,7 +37,7 @@ Read-only chip check: `python -m esptool --port COM6 flash-id`.
 ## ESP-IDF v6 changes that matter here
 
 - **MQTT is no longer in IDF.** Add `espressif/mqtt` (`idf.py add-dependency espressif/mqtt`
-  or in `main/idf_component.yml`). Headers/API (`mqtt_client.h`, `esp_mqtt_client_config_t`) unchanged.
+  or in the component's `idf_component.yml`). Headers/API (`mqtt_client.h`, `esp_mqtt_client_config_t`) unchanged.
 - **cJSON (`json` component) is no longer in IDF.** Use `espressif/cjson` (`^1.7.19`).
   Remove `json` from `REQUIRES`.
 - Drivers are split (`esp_driver_uart`, `esp_driver_gpio`, …): list them in
@@ -46,6 +46,8 @@ Read-only chip check: `python -m esptool --port COM6 flash-id`.
   (<https://docs.espressif.com/projects/esp-idf/en/release-v6.0/esp32/migration-guides/release-6.x/6.0/protocols.html>).
 
 ## sdkconfig.defaults for this board
+
+The board settings below are in the gateway's `sdkconfig.defaults`. The PPP and TLS lines are what `tools/ppp_smoke` needs; the gateway has neither (#139).
 
 ```
 CONFIG_IDF_TARGET="esp32"
@@ -68,10 +70,7 @@ CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 ```
 
 Notes:
-- The gateway firmware uses [`partitions.csv`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/partitions.csv): NVS 24 KB, otadata, two
-  **4 MB OTA slots**, a 128 KB `coredump` partition at 0x820000 ([#110](https://github.com/rmx-lt/rmx-mower-gateway/issues/110), 2026-11-20, carved from the start of `storage`
-  so nothing else moved), ~7.75 MB `storage`. Its image is 756 KB (2026-11-20). A partition table change needs a USB flash:
-  `pio run -e gateway -t upload` writes bootloader, table, otadata and the app, and leaves NVS untouched (key and chain survived, verified 2026-11-20).
+- The gateway uses [`partitions.csv`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/partitions.csv) (since #139, 2026-12-06): NVS 24 KB, phy_init, one **4 MB factory app** (no OTA slots) and a 128 KB `coredump` partition at 0x410000. The full gateway had two 4 MB OTA slots and its image was 756 KB (2026-11-20); its table is at the tag `gateway-full-final`. A partition table change needs a USB flash (`pio run -e gateway -t upload`).
 - The default partition table has a **1 MB** factory app. The smoke test
   (esp_modem + PPP + esp_http_client + esp-mqtt + full cert bundle) is already
   **808 KB** (`idf.py size`). For the real firmware use a custom partition table
@@ -81,9 +80,5 @@ Notes:
 - After PPP + HTTPS + MQTTS the smoke test had ~4.4 MB free heap (mostly PSRAM).
   Internal RAM is what matters for TLS buffers; `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`
   / `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC` can move mbedTLS buffers to PSRAM if internal RAM runs low.
-- `CONFIG_MBEDTLS_HAVE_TIME_DATE` is off by default → mbedTLS does not check certificate
-  validity dates. The gateway turns it on in `sdkconfig.defaults` (issue 18, 2026-11-19); `main/app_main.c`
-  stops the build with `#error` if it is off. An older `sdkconfig.gateway` (or `sdkconfig`) that says
-  `# CONFIG_MBEDTLS_HAVE_TIME_DATE is not set` overrides the defaults: delete that line. The check needs a set
-  clock, so MQTT starts only after SNTP (see [Mower-Gateway-Plan at the tag gateway-full-final](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Plan.md), "Certificate dates").
+- `CONFIG_MBEDTLS_HAVE_TIME_DATE` is off by default → mbedTLS does not check certificate validity dates. The full gateway turned it on (issue 18, 2026-11-19); see [Mower-Gateway-Plan at the tag gateway-full-final](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Plan.md), "Certificate dates".
 - UART0 (GPIO1/3) is the console. The modem uses UART1 (any free UART works; esp_modem default is UART_NUM_1).
