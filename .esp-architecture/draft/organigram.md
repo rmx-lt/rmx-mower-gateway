@@ -29,10 +29,8 @@ flowchart TD
     end
     frm[framing]
   end
-  subgraph mdrv["modem driver"]
-    mdl[data link]
-    mop[operation]
-  end
+  mddrv[modem data driver]
+  modrv[modem operation driver]
   ldrv[LED driver]
   u2[UART2]
   u1[UART1]
@@ -40,13 +38,13 @@ flowchart TD
   gl[GPIO 12]
 
   mainb --> ctr
-  brg --> mdl & mch & cch
-  mctr --> mop & cch
+  brg --> mddrv & mch & cch
+  mctr --> modrv & cch
   lctr --> ldrv & cch
   mch & cch --> frm
   frm --> u2
-  mdl --> u1
-  mop --> gm
+  mddrv --> u1
+  modrv --> gm
   ldrv --> gl
 
   classDef main stroke-width:3px
@@ -56,11 +54,11 @@ flowchart TD
   classDef owner fill:#8884,stroke:#aaa,stroke-width:2px
   classDef owner_driver fill:#8884,stroke:#3fb950,stroke-width:2px
   class mainb main
-  class ldrv driver
+  class mddrv,modrv,ldrv driver
   class u1,gm,gl,u2 bus
   class cch,frm shared
   class ctr,brg,chn owner
-  class apd,mdrv owner_driver
+  class apd owner_driver
 ```
 
 ## Shared boxes
