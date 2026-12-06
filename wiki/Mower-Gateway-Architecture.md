@@ -1,6 +1,6 @@
 # Mower-Gateway-Architecture
 
-The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. The repo has the public headers but no firmware code yet: the rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The structure of the full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
+The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. The repo has the public headers and the code of the drivers, the framing and the channels (7 of 12 components); `main/` and the controllers are still to come. The rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The structure of the full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
 
 ## 1. Files
 
@@ -41,6 +41,7 @@ The code is grouped in three features and one core group (`manifest/features.yam
 - The api headers of an entry are in the header-only component `components/<features|core>/<entry>/<entry>_api/include/`. Other entries and `main/` include only those. Each api header has a `<header>_init` that is safe to call twice.
 - The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte (DEC-009).
 - `main/` holds only `app_main`. It calls `modem_control_init`, `led_init`, `modem_bridge_init`, then `modem_control_send_started` (DEC-010).
+- The top-level `CMakeLists.txt` finds the folders with the esp-architecture glob and builds only what `main/` requires (`MINIMAL_BUILD`). Each component has a `CMakeLists.txt` whose `REQUIRES` the check compares with the manifest (`idf_requires`, the api components it uses, the components whose interface it uses).
 - The frame codec, the control messages and the flow-control thresholds are in files with no ESP-IDF header, for host tests (DEC-008, NF-REQ-005).
 
 ## 4. Architecture check in CI

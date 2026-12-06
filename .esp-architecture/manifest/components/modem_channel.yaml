@@ -4,7 +4,9 @@ id: modem_channel
 subsystem: channels
 feature: autopilot_link
 layer: drivers
-description: Carries the modem bytes in frames of the modem channel.
+description: >-
+  Carries the modem bytes in frames of the modem channel. Splits the bytes the autopilot link sends into frames.
 uses: [framing.h]
+idf_requires: [freertos]
 requirements: [F-REQ-001, F-REQ-007]
 decisions: [DEC-003, DEC-009]

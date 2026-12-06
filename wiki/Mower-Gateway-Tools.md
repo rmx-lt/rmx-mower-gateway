@@ -8,6 +8,7 @@ The full gateway's tools (`mqtt_cmd.ps1`, `mqtt_watch.ps1`, `provision_cert.ps1`
 |---|---|
 | [`at_bridge/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/at_bridge) | ESP-IDF app: powers the modem with the board's pin sequence, then bridges USB console ⇄ modem UART (like LilyGo's ATdebug). |
 | [`at_session.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/at_session.py) | Host script: resets the ESP, waits for `at_bridge`, sends AT commands, prints replies. |
+| [`board_test/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/board_test) | ESP-IDF app: builds the components without `main/` and tests the drivers and the bridge link on the board (see "Board test"). |
 | [`serial_log.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/serial_log.py) | Host script: resets the ESP and prints its log (`COM6 [seconds] [--until TEXT]`). |
 | [`ppp_smoke/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/ppp_smoke) | ESP-IDF app: esp_modem PPP → HTTPS GET `app.rmx.lt/health` → MQTTS to `mqtt.rmx.lt:8883` with a fake login (expects CONNACK 5). The reference for the gateway firmware. |
 
@@ -93,3 +94,14 @@ Verified on hardware 2026-11-08, with the full gateway:
 Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml`).
 - `pio test -e native` builds the pure files of DEC-008 with a PC compiler and runs the Unity tests in `test/`. Each test file includes the `.c` file it tests by path, so the environment needs no source filter. The native platform needs a C compiler on PATH (`C:\mingw64\bin` here).
 - `sh test/check_glue.sh` compiles the glue of `control_channel` and `flow_control` with `gcc -std=c99 -Wall -Wextra -Werror -fsyntax-only` against stub ESP-IDF headers in `test/stubs/`. The stubs are not part of the firmware build. This check goes away when `main/` exists (rmx-mower-gateway#138).
+
+## Board test
+
+`tools/board_test` builds the repo's components with the esp-architecture glob and no `main/` (`idf.py` only: `cd toolsoard_test; idf.py set-target esp32; idf.py build; idf.py -p COM6 -b 921600 flash`). It prints `board_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). Verified on the board 2026-12-07 (rmx-mower-gateway#137):
+
+- Safe state at start: PWRKEY low, FLIGHT high, DTR low. STATUS (GPIO34) reads high while the modem is on, and the modem stays on across an ESP32 reset (the auto-reset of the serial port).
+- If STATUS is low at start, the test pulses PWRKEY 500 ms once and waits for STATUS. The gateway firmware never does this.
+- A write of 20 ms to PWRKEY, and short writes to FLIGHT and DTR, read back at the pad (the pins are `GPIO_MODE_INPUT_OUTPUT`) and leave STATUS high.
+- UART2 (`framing`) runs in the UART's internal loopback (`uart_set_loop_back`), so the frames the gateway sends come back through its own RX task, without a second serial port. 600 bytes through `autopilot_link_data_out_send` come back in order, split in three frames. Modem bytes read from UART1 (`AT`) go out as modem frames and come back unchanged. Of 8 modem frames and then 1 control frame queued together, the control frame arrives second, not last.
+- `framing_rx` and `framing_tx` (3072-byte stacks) use about 850 and 1200 bytes. Both are on the task watchdog.
+- The modem needs 10 to 15 s after a power-on before it answers `AT`.
