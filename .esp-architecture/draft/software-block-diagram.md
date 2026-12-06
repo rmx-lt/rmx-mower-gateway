@@ -25,11 +25,8 @@ flowchart TD
     u1["UART1"]
     gm["GPIO 4, 25,<br/>32, 34"]
     gl["GPIO 12"]
-    subgraph mdrv["modem driver"]
-      mdl["data link"]
-      mop["operation"]
-      mdl ~~~ mop
-    end
+    mddrv["modem data driver"]
+    modrv["modem operation driver"]
     ldrv["LED driver"]
     subgraph ctr["controller"]
       subgraph brg["modem bridge"]
@@ -55,21 +52,22 @@ flowchart TD
   subgraph ap["<b>autopilot board</b>"]
     amsg["messages"]
   end
-  mdata --- u1 --- mdrv
-  mctl --- gm --- mdrv
+  mdata --- u1 --- mddrv
+  mctl --- gm --- modrv
   lparts --- gl --- ldrv
-  mdrv --- ctr
+  mddrv --- ctr
+  modrv --- ctr
   ldrv --- ctr
   ctr --- apd
   apd --- u2 --- amsg
   classDef bus stroke:#58a6ff,stroke-width:2px
   class u1,gm,gl,u2 bus
   classDef driver stroke:#3fb950,stroke-width:2px
-  class ldrv driver
+  class mddrv,modrv,ldrv driver
   classDef owner fill:#8884,stroke:#aaa,stroke-width:2px
   class ctr,brg,chn owner
   classDef owner_driver fill:#8884,stroke:#3fb950,stroke-width:2px
-  class apd,mdrv owner_driver
+  class apd owner_driver
   classDef device fill:none,stroke:#888
   class modem,mctl,mdata,led,lparts,ap,amsg device
 ```
