@@ -33,7 +33,7 @@ free GPIOs; put new board or chip facts there, and keep gateway-specific knowled
 ## Environment
 
 - Windows, PowerShell primary.
-- **PlatformIO is the main tool** for building and flashing (`~/.platformio/penv/Scripts/pio.exe run -e gateway`, `-t upload`; `platformio.ini`, pinned platform 7.1.0 = ESP-IDF 6.1.0). It writes `sdkconfig.gateway` (gitignored). Host tests: `pio test -e native` (no tests yet: rmx-mower-gateway#136). `idf.py` (ESP-IDF v6.1: `. C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1`) is a fallback and the only build for `tools/ppp_smoke` and `tools/at_bridge`.
+- **PlatformIO is the main tool** for building and flashing (`~/.platformio/penv/Scripts/pio.exe run -e gateway`, `-t upload`; `platformio.ini`, pinned platform 7.1.0 = ESP-IDF 6.1.0). It writes `sdkconfig.gateway` (gitignored). Host tests: `pio test -e native` (tests in `test/`; the glue code check is `sh test/check_glue.sh`, it needs gcc). `idf.py` (ESP-IDF v6.1: `. C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1`) is a fallback and the only build for `tools/ppp_smoke` and `tools/at_bridge`.
 - Board on **COM6** (CH9102). Opening the port resets the ESP32 (not the modem).
 - No interactive `idf.py monitor` for agents: read the serial log with a pyserial script (see the wiki page `Mower-Gateway-Tools`).
 - Related repos: `C:\Repos\esp-knowledge`, `C:\Repos\LilyGo-Modem-Series`, `C:\Repos\esp-protocols`, `C:\esp\v6.1\esp-idf`,

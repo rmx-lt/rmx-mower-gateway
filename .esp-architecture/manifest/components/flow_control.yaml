@@ -10,5 +10,6 @@ description: >-
 interfaces:
   - {header: flow_control.h}
 uses: [autopilot_link_flow.h]
+idf_requires: [freertos]
 requirements: [F-REQ-002, NF-REQ-005]
 decisions: [DEC-002, DEC-008]
