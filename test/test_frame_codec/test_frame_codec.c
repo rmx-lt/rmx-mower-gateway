@@ -99,9 +99,9 @@ static void test_encode_limits(void)
     TEST_ASSERT_EQUAL(0, frame_encode(0x03, p, 1, wire, sizeof wire));
     TEST_ASSERT_EQUAL(0, frame_encode(FRAME_CHANNEL_MODEM, NULL, 1, wire, sizeof wire));
     TEST_ASSERT_EQUAL(0, frame_encode(FRAME_CHANNEL_MODEM, p, 10, wire, 5)); /* output too small */
-    /* the largest frame: 251 payload bytes, 256 bytes on the wire plus the 0x00 */
+    /* the largest frame: 251 payload bytes, 255 bytes of COBS and the 0x00 */
     TEST_ASSERT_EQUAL(FRAME_WIRE_MAX, frame_encode(FRAME_CHANNEL_MODEM, p, 251, wire, sizeof wire));
-    TEST_ASSERT_EQUAL(257, FRAME_WIRE_MAX);
+    TEST_ASSERT_EQUAL(256, FRAME_WIRE_MAX);
     TEST_ASSERT_EQUAL(0x00, wire[FRAME_WIRE_MAX - 1]);
 }
 
@@ -175,8 +175,7 @@ static void test_deframe_drops(void)
     TEST_ASSERT_EQUAL(FRAME_ERR_LENGTH, feed(&d, enc, n, &f));
 
     /* too long: 255 bytes decoded */
-    memset(raw, 0x55, sizeof raw);
-    n = frame_cobs_encode(raw, 255, enc); enc[n++] = 0;
+    enc[0] = 0xFF; memset(enc + 1, 0x55, 254); enc[255] = 0x02; enc[256] = 0x55; enc[257] = 0; n = 258;
     TEST_ASSERT_EQUAL(FRAME_ERR_LENGTH, feed(&d, enc, n, &f));
 
     /* far too long: more bytes than a frame can hold before the 0x00 */
