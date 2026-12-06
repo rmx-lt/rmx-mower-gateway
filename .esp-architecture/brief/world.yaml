@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=file:///C:/Users/justa/.claude/plugins/cache/esp-architecture/esp-architecture/0.1.2/schema/world.schema.json
+version: 1
+
+system:
+  name: rmx-mower-gateway
+  description: >-
+    The modem bridge of the mower. It copies modem bytes between the SIM7600 modem and the autopilot, and sets the
+    modem pins for the autopilot, over one UART with two channels.
+
+context:
+  actors:
+    - id: autopilot
+      kind: device
+      description: >-
+        The controller board of the mower (ESP32-P4). It runs all of the mower firmware and uses the modem through
+        the gateway.
+    - id: modem
+      name: SIM7600G-H modem
+      kind: device
+      description: The LTE modem on the T-SIM7600 board.
+  flows:
+    - {from: autopilot, to: system, data: "modem bytes, pin commands, flow control"}
+    - {from: system, to: autopilot, data: "modem bytes, modem status, flow control"}
+    - {from: system, to: modem, data: "modem bytes, pin levels"}
+    - {from: modem, to: system, data: "modem bytes, status"}
+
+hardware:
+  processor: ESP32-WROVER-E
+  description: >-
+    LilyGo T-SIM7600 board. Its ESP32-WROVER-E N16R8 module has 16 MB flash and 8 MB PSRAM (4 MB mapped) on its
+    internal SPI0/1 bus.
+  buses:
+    - id: uart_modem
+      kind: uart
+      peripheral: UART1
+      description: Modem data and AT commands. TX 27, RX 26, no flow control.
+    - id: gpio_modem
+      kind: gpio
+      peripheral: GPIO 4, 25, 32, 34
+      description: Modem PWRKEY (4), FLIGHT (25), DTR (32), STATUS (34, input).
+    - id: gpio_led
+      kind: gpio
+      peripheral: GPIO 12
+      description: Blue user LED, on when high. It is a strapping pin and must stay low at reset.
+    - id: uart_bridge
+      kind: uart
+      peripheral: UART2
+      description: >-
+        Bridge link to the autopilot, TX and RX only (two autopilot pins). Pins not chosen yet, from the free GPIOs 18,
+        19, 21, 22 and 23.
+  devices:
+    - id: sim7600
+      name: SIM7600G-H modem
+      bus: [uart_modem, gpio_modem]
+      description: LTE modem with global bands. A pulse on PWRKEY toggles its power.
+    - id: user_led
+      name: user LED
+      bus: gpio_led
+      description: The autopilot sets it through the control channel.
+    - id: autopilot_board
+      name: autopilot board
+      bus: uart_bridge
+      description: The autopilot (ESP32-P4) on the bridge link.
+
+interfaces:
+  - id: bridge_link
+    name: Bridge link
+    change: evolving
+    owner: blade-of-grass (not defined yet)
+    other_side: [rmx-mower-autopilot]
+    between: [autopilot_board]
+    description: >-
+      One UART with two channels in frames with a CRC. The modem channel carries the modem bytes unchanged. The
+      control channel carries pin commands, the modem status and flow control.
+  - id: modem_at
+    name: SIM7600 AT commands and PPP
+    change: fixed
+    owner: SIMCom
+    between: [sim7600]
+    description: >-
+      AT command set, CMUX and PPP of the SIM7600G-H. The gateway does not read them. The autopilot speaks them
+      through the bridge link.

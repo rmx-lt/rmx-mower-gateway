@@ -2,7 +2,15 @@
 
 How the gateway firmware is built, why it was restructured before the board link and the NTRIP client, and what is still open.
 
-**Target architecture (2026-11-23):** the designed target now lives in [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture): one folder per kind of file: the manifest `manifest/architecture.yaml`, generated diagrams `diagrams/diagrams.md`, decision records DEC-001 to DEC-012 in `decisions/`, each citing the requirements in `requirements/requirements.md` it serves. It replaces the target sketch in §3 below (seven subsystems by external link, five layers with the pure core at the bottom, the MQTT client as a link). The sections below still describe the code as built; the refactor toward the target is planned under [#120](https://github.com/rmx-lt/rmx-mower-gateway/issues/120).
+**Target architecture (2026-12-06):** the gateway becomes a thin modem bridge. The autopilot (ESP32-P4) runs all the communications code: modem, MQTT over TLS, NTRIP, OTA and the phone link. The gateway ESP32 copies bytes between the SIM7600G-H and the autopilot over one UART with two channels (modem bytes, control), and it sets the modem pins and the LED. The target lives in [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture), built with the esp-architecture skills ([#131](https://github.com/rmx-lt/rmx-mower-gateway/issues/131)):
+
+- `brief/`: what the gateway does (`brief.md`), its world (`world.yaml`) and the requirements (`requirements.md`).
+- `draft/`: the five hand-drawn diagrams.
+- `manifest/architecture.yaml`: the architecture as code.
+- `diagrams/`: the diagrams generated from the manifest, which match the drafts.
+- `design-decisions/`: DEC-001 to DEC-006.
+
+It replaces the target sketch in §3 below (seven subsystems by external link, five layers with the pure core at the bottom, the MQTT client as a link) and the earlier `.esp-architecture/` layout (DEC-001 to DEC-012). The sections below still describe the code as built. The refactor toward the target is planned under [#120](https://github.com/rmx-lt/rmx-mower-gateway/issues/120).
 
 Three kinds of statements, kept apart:
 
