@@ -12,3 +12,7 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 # A crash leaves an ELF core dump in the coredump partition (#110); read it with
 # esp-coredump (wiki Mower-Gateway-Tools).
 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+# A task that stops feeding the task watchdog restarts the gateway (DEC-006, NF-REQ-001)
+CONFIG_ESP_TASK_WDT_PANIC=y
+# 1 ms ticks: a timeout of a few milliseconds is not rounded down to none (the UART queues, NF-REQ-003)
+CONFIG_FREERTOS_HZ=1000
