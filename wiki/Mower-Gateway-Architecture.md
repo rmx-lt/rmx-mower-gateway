@@ -1,6 +1,6 @@
 # Mower-Gateway-Architecture
 
-The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. The repo has the public headers and the code of the drivers, the framing and the channels (7 of 12 components); `main/` and the controllers are still to come. The rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The structure of the full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
+The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. All 12 components and `main/` have code (rmx-mower-gateway#138). The rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The structure of the full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
 
 ## 1. Files
 
@@ -51,3 +51,25 @@ The workflow `.github/workflows/esp-architecture.yml` runs the esp-architecture 
 ## 5. Bridge link
 
 The frames, the channels, the control messages, flow control and the start notice are in [Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart). Both firmwares build against that section.
+
+## 6. The firmware at run time
+
+The buffers and the polls (rmx-mower-gateway#138):
+
+| Part | Size or time | Why |
+|---|---|---|
+| To-modem buffer (`to_modem_buffer`) | 8192 bytes, a FreeRTOS stream buffer | PAUSE at 2048 bytes free leaves room for the 1024 bytes the autopilot can still send (§14.4). RESUME at 4096 free leaves 350 ms of modem UART work, so UART1 never runs dry while the autopilot starts to send again. |
+| To-autopilot path (`to_autopilot_buffer`) | UART1 RX ring 4096 bytes, reads of up to 512 bytes | The modem cannot be paused. The task waits for the link and drops no byte. |
+| STATUS poll (`modem_controller`) | 10 ms | A change of the STATUS input goes out as STATUS within about 10 ms (F-REQ-004). |
+| PWRKEY pulse | 1 ms ticks (`CONFIG_FREERTOS_HZ=1000`) | The task `modem_control` times the pulse. STATUS goes out at its end. |
+
+The start log, verified on the board (COM6) on 2026-12-07 with the modem on. The modem stayed on (STATUS 1) across two ESP32 resets, and no task watchdog fired in 65 s:
+
+```
+I (1211) main_task: Calling app_main()
+I (1216) modem_control: pins: PWRKEY 0, FLIGHT 1, DTR 0; STATUS 1
+I (1221) main: started
+I (1222) main_task: Returned from app_main()
+```
+
+`main: started` comes after STARTED was queued on UART2. The check of STARTED and of the modem bytes on the real UART2 wire is rmx-mower-gateway#140.

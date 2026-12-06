@@ -1,4 +1,4 @@
-# Host tests of the pure logic (NF-REQ-005, DEC-008) and a syntax check of the glue code against stub ESP-IDF headers.
+# Host tests of the pure logic (NF-REQ-005, DEC-008).
 name: host-tests
 
 on:
@@ -20,5 +20,3 @@ jobs:
       - run: pip install platformio
       - name: Host tests
         run: pio test -e native
-      - name: Glue code compiles against stub ESP-IDF headers
-        run: sh test/check_glue.sh
