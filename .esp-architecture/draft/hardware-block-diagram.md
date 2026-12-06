@@ -19,8 +19,8 @@ flowchart LR
 
   ap ---|UART2| cpu
   cpu ---|UART1| modem
-  cpu ---|GPIO| modem
-  cpu ---|GPIO| led
+  cpu ---|GPIO 4, 25, 32, 34| modem
+  cpu ---|GPIO 12| led
 
   classDef processor stroke-width:3px
   classDef device fill:none,stroke:#888
