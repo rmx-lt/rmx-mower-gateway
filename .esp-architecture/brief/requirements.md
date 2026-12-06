@@ -2,7 +2,7 @@
 
 This file lists what the rmx-mower-gateway firmware must do. An `F-REQ` is a function. An `NF-REQ` is a quality or a
 limit. The gateway is the modem bridge between the SIM7600 modem and the autopilot. The bridge link between the
-gateway and the autopilot is not defined yet. Its definition will be shared with the autopilot repository.
+gateway and the autopilot is an interface shared with the autopilot repository.
 
 ## Modem channel
 

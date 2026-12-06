@@ -2,6 +2,8 @@
 
 Diagnostic firmware and scripts for the LilyGo T-SIM7600. All were run on the real board.
 
+`mqtt_cmd.ps1`, `mqtt_watch.ps1`, `provision_cert.ps1`, `cert_serial.py` and `release.ps1` serve the full gateway that is still in `main/`. The modem bridge has no MQTT, certificate or OTA, so the rewrite ([rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133)) removes them. The tag `gateway-full-final` keeps them for the autopilot port.
+
 | Tool | What it does |
 |---|---|
 | [`at_bridge/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/at_bridge) | ESP-IDF app: powers the modem with the board's pin sequence, then bridges USB console ⇄ modem UART (like LilyGo's ATdebug). |
@@ -90,5 +92,5 @@ Verified on hardware 2026-11-08:
 - A changed `version.txt` is only picked up after a CMake reconfigure: delete `.pio/build/gateway/CMakeCache.txt`, then build.
 - Flashing with `pio ... -t upload` keeps NVS (credentials); the CH9102 auto-reset works with the default settings (no `monitor_rts`/`monitor_dtr` override needed); `serial_log.py` also works as before.
 - The PlatformIO-built image passed the PPP/MQTT self-test. An HTTPS OTA to a PlatformIO-built, signed 0.2.4 image succeeded before firmware download moved to MQTT (`ota_0` to `ota_1`, confirmed).
-- 2026-11-10: `pio run -e probe` (now `-e gateway`) signed `firmware.bin` (729088 bytes; RAM 20752/327680, flash 706493/4194304). USB flash of 0.3.0 on COM6 passed the self-test. `0.3.1.bin` (same tree, version string only) was copied to the server firmware dir and installed by `tools\mqtt_cmd.ps1 ota -Version 0.3.1 -Size 729088`. See [Mower-Gateway-Plan](Mower-Gateway-Plan).
+- 2026-11-10: `pio run -e probe` (now `-e gateway`) signed `firmware.bin` (729088 bytes; RAM 20752/327680, flash 706493/4194304). USB flash of 0.3.0 on COM6 passed the self-test. `0.3.1.bin` (same tree, version string only) was copied to the server firmware dir and installed by `tools\mqtt_cmd.ps1 ota -Version 0.3.1 -Size 729088`. See [Mower-Gateway-Plan at the tag gateway-full-final](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Plan.md).
 - `tools/release.ps1` builds with PlatformIO (since issue 53): it deletes `.pio/build/gateway/CMakeCache.txt` so `version.txt` is read, checks that the image's app description carries that version and that `espsecure verify_signature` accepts it, then uploads `firmware.bin` as `<version>.bin`. Use PowerShell's `ssh`/`scp` (Git Bash's has no key).

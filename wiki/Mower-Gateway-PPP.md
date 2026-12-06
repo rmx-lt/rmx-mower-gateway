@@ -8,8 +8,13 @@ Working reference code: [`tools/ppp_smoke/main/ppp_smoke.c`](https://github.com/
 ## Why PPP
 
 The modem becomes a plain IP pipe. lwIP, DNS, TLS (mbedTLS) and MQTT (esp-mqtt) run on the
-ESP32 with standard ESP-IDF APIs. That gives TLS 1.3/1.2, the ISRG cert bundle, normal error
-codes, and code that also works over Wi-Fi. The gateway firmware speaks MQTT only.
+host ESP with standard ESP-IDF APIs. That gives TLS 1.3/1.2, the ISRG cert bundle, normal error
+codes, and code that also works over Wi-Fi.
+
+**Who runs it now:** the facts on this page were measured with esp_modem on the gateway ESP32 (the full gateway, tag
+`gateway-full-final`). In the modem bridge, esp_modem, PPP and CMUX run on the autopilot (ESP32-P4), and the gateway
+copies the modem bytes unchanged ([Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart)). The modem facts stay true.
+The pin settings below are the gateway's modem UART.
 `tools/ppp_smoke` still does one HTTPS GET to check the pipe.
 The modem's own TLS (02, option B) works too but is a fallback.
 
@@ -98,7 +103,7 @@ If `ATO` failed, the code puts the DCE into command mode and lets the watchdog r
 Why not CMUX (re-checked on the board 2026-11-19, see the next section): CMUX works, but it
 changes the whole DTE/redial path (mode transitions, a failed re-entry), and today the firmware
 needs AT only once a minute (signal reading), so a 2 s pause is cheap. Revisit when AT is needed
-often or the 2 s gap starts to hurt a stream (NTRIP corrections, board-link relay).
+often or the 2 s gap starts to hurt a stream (NTRIP corrections).
 
 **Correction gap measured** ([#98](https://github.com/rmx-lt/rmx-mower-gateway/issues/98) step 1, 2026-11-20, board on
 LTE, NTRIP streaming about 1.1 KB/s from the server's caster, bench log of every inter-arrival gap over 400 ms, 6.5 min):
@@ -111,7 +116,7 @@ LTE, NTRIP streaming about 1.1 KB/s from the server's caster, bench log of every
 
 The AT session delays the corrections by 1–2.5 s once a minute; TCP delivers them late, none are lost, and the
 socket never dropped. That is the same order as the network's own jitter, so the gap is judged not to matter and
-pause-PPP stays (no CMUX, no change to the 60 s reading). To recheck with the autopilot (#62): `gnss.correction_age`
+pause-PPP stays (no CMUX, no change to the 60 s reading). To recheck on the autopilot: `gnss.correction_age`
 and the RTK fix across a signal reading.
 
 ## AT commands while online: CMUX (bench, verified 2026-11-19)

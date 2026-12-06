@@ -85,5 +85,5 @@ Notes:
   validity dates. The gateway turns it on in `sdkconfig.defaults` (issue 18, 2026-11-19); `main/app_main.c`
   stops the build with `#error` if it is off. An older `sdkconfig.gateway` (or `sdkconfig`) that says
   `# CONFIG_MBEDTLS_HAVE_TIME_DATE is not set` overrides the defaults: delete that line. The check needs a set
-  clock, so MQTT starts only after SNTP (see [Mower-Gateway-Plan](Mower-Gateway-Plan), "Certificate dates").
+  clock, so MQTT starts only after SNTP (see [Mower-Gateway-Plan at the tag gateway-full-final](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Plan.md), "Certificate dates").
 - UART0 (GPIO1/3) is the console. The modem uses UART1 (any free UART works; esp_modem default is UART_NUM_1).

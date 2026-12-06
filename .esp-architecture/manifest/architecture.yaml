@@ -164,4 +164,4 @@ components:
     hardware: [uart_bridge]
     description: Builds and checks the frames (channel and CRC) on UART2, drops bad ones. One TX task, control frames first.
     requirements: [F-REQ-007, F-REQ-008, NF-REQ-002, NF-REQ-003, NF-REQ-005]
-    decisions: [DEC-003]
+    decisions: [DEC-003, DEC-007]
