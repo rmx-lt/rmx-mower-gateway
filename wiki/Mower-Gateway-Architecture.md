@@ -1,6 +1,6 @@
 # Mower-Gateway-Architecture
 
-The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. The repo has no firmware yet: the rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The structure of the full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
+The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. The repo has the public headers but no firmware code yet: the rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The structure of the full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
 
 ## 1. Files
 
@@ -10,22 +10,43 @@ The structure of the gateway firmware, the modem bridge. The source of truth is 
 | `brief/world.yaml` | The board, its buses and pins, the autopilot and the modem, the interfaces |
 | `brief/requirements.md` | `F-REQ-nnn` and `NF-REQ-nnn` |
 | `draft/` | The five hand-drawn diagrams |
-| `manifest/architecture.yaml` | The architecture as code: layers, subsystems, components |
+| `manifest/` | The architecture as code: `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml` (the tasks) and `components/<id>.yaml` |
 | `diagrams/` | The diagrams generated from the manifest. They match the drafts |
-| `design-decisions/` | DEC-001 to DEC-007 |
+| `design-decisions/` | DEC-001 to DEC-010 |
 
-The esp-architecture tools check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py` and `compare_diagrams.py`.
+The esp-architecture tools (plugin v0.1.16) check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py`, `compare_diagrams.py` and `check_architecture.py`. An ID is the name in snake_case, for example the component `modem_controller`.
 
 ## 2. Layers and parts
 
 | Layer | Parts |
 |---|---|
-| Product functions | The `controller` (DEC-001) with the `modem bridge` (to-modem buffer, to-autopilot buffer, flow control, DEC-002), the `modem controller` and the `LED controller` |
-| Drivers | One driver per device (DEC-004): the `modem data driver` (UART1), the `modem operation driver` (modem pins), the `LED driver`, and the `autopilot driver` with its `channels` (modem channel, control channel) and `framing` (DEC-003) |
+| Product functions | The `controller` (DEC-001) with the `modem_bridge` (`to_modem_buffer`, `to_autopilot_buffer`, `flow_control`, DEC-002), the `modem_controller` and the `led_controller` |
+| Drivers | One driver per device (DEC-004): the `modem_data_driver` (UART1), the `modem_operation_driver` (modem pins), the `led_driver`, and the `autopilot_driver` with its `channels` (`modem_channel`, `control_channel`) and `framing` (DEC-003) |
 | Communication | UART1, UART2 and the GPIOs |
 
-There are three layers (DEC-005). The task watchdog of ESP-IDF restarts the gateway when a task stops (DEC-006). The frame format reuses the COBS and CRC-16 code of `components/rmx_codec` (now at the tag `gateway-full-final`) with a channel byte (DEC-007).
+There are three layers (DEC-005). The task watchdog of ESP-IDF restarts the gateway when a task stops (DEC-006). The frame format keeps the COBS and CRC-16 of the old `rmx_codec` (at the tag `gateway-full-final`) with a channel byte, in code written new (DEC-007).
 
-## 3. Bridge link
+## 3. Code paths and feature apis
+
+The code is grouped in three features and one core group (`manifest/features.yaml`). The folders come from the manifest:
+
+| Entry | Kind | Requirements | Components | Api headers |
+|---|---|---|---|---|
+| `autopilot_link` | core | F-REQ-007, F-REQ-008 | `framing`, `modem_channel`, `control_channel` | `autopilot_link_data_in.h`, `autopilot_link_data_out.h`, `autopilot_link_flow.h`, `autopilot_link_modem.h`, `autopilot_link_led.h`, `autopilot_link_status.h` |
+| `modem_bridge` | feature | F-REQ-001, F-REQ-002 | `to_modem_buffer`, `to_autopilot_buffer`, `flow_control`, `modem_data_driver` | `modem_bridge.h` |
+| `modem_control` | feature | F-REQ-003, F-REQ-004, F-REQ-010, F-REQ-011 | `modem_controller`, `modem_operation_driver` | `modem_control.h` |
+| `led` | feature | F-REQ-005 | `led_controller`, `led_driver` | `led.h` |
+
+- A component lives in `components/features/<feature>/impl/<id>/` or `components/core/autopilot_link/impl/<id>/`. Its interface headers are in its `include/` folder and only components of the same entry use them.
+- The api headers of an entry are in the header-only component `components/<features|core>/<entry>/<entry>_api/include/`. Other entries and `main/` include only those. Each api header has a `<header>_init` that is safe to call twice.
+- The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte (DEC-009).
+- `main/` holds only `app_main`. It calls `modem_control_init`, `led_init`, `modem_bridge_init`, then `modem_control_send_started` (DEC-010).
+- The frame codec, the control messages and the flow-control thresholds are in files with no ESP-IDF header, for host tests (DEC-008, NF-REQ-005).
+
+## 4. Architecture check in CI
+
+The workflow `.github/workflows/esp-architecture.yml` runs the esp-architecture v0.1.16 checks on every PR. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The check is not a required check yet.
+
+## 5. Bridge link
 
 The frames, the channels, the control messages, flow control and the start notice are in [Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart). Both firmwares build against that section.
