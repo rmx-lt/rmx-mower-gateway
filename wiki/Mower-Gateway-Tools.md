@@ -9,7 +9,7 @@ The full gateway's tools (`mqtt_cmd.ps1`, `mqtt_watch.ps1`, `provision_cert.ps1`
 | [`at_bridge/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/at_bridge) | ESP-IDF app: powers the modem with the board's pin sequence, then bridges USB console ⇄ modem UART (like LilyGo's ATdebug). |
 | [`at_session.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/at_session.py) | Host script: resets the ESP, waits for `at_bridge`, sends AT commands, prints replies. |
 | [`board_test/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/board_test) | ESP-IDF app: builds the components without `main/` and tests the drivers and the bridge link on the board (see "Board test"). |
-| [`serial_log.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/serial_log.py) | Host script: resets the ESP and prints its log (`COM6 [seconds] [--until TEXT]`). |
+| [`serial_log.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/serial_log.py) | Host script: resets the ESP and prints its log (`COM6 [seconds] [--until TEXT]`). It needs pyserial: PlatformIO's Python has it (`~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 70`, verified 2026-12-07). |
 | [`ppp_smoke/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/ppp_smoke) | ESP-IDF app: esp_modem PPP → HTTPS GET `app.rmx.lt/health` → MQTTS to `mqtt.rmx.lt:8883` with a fake login (expects CONNACK 5). The reference for the gateway firmware. |
 
 ## Build and flash (PowerShell)
@@ -71,10 +71,10 @@ while time.time() - t < 60:
 
 ## PlatformIO build (the main tool)
 
-PlatformIO is the main tool for building and flashing the gateway firmware (`main/`, not written yet; owner's decision 2026-11-14,
+PlatformIO is the main tool for building and flashing the gateway firmware (`main/` and the components; owner's decision 2026-11-14,
 issue 53). `idf.py` is a fallback for the same firmware (it writes `sdkconfig`, PlatformIO writes `sdkconfig.gateway`: two separate configs)
 and the only build for `tools/ppp_smoke` and `tools/at_bridge`. Both builds read `sdkconfig.defaults` and `partitions.csv`.
-No CI build: firmware is built on the PC only (owner's decision 2026-11-14).
+The CI workflow `build.yml` runs `pio run -e gateway` on every PR and on each push to `development` (since rmx-mower-gateway#138; it replaces the PC-only decision of 2026-11-14). It caches `~/.platformio`.
 
 ```powershell
 ~\.platformio\penv\Scripts\pio.exe run -e gateway            # build (first build ~13 min, downloads ~1.5-2 GB)
@@ -93,7 +93,7 @@ Verified on hardware 2026-11-08, with the full gateway:
 
 Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml`).
 - `pio test -e native` builds the pure files of DEC-008 with a PC compiler and runs the Unity tests in `test/`. Each test file includes the `.c` file it tests by path, so the environment needs no source filter. The native platform needs a C compiler on PATH (`C:\mingw64\bin` here).
-- `sh test/check_glue.sh` compiles the glue of `control_channel` and `flow_control` with `gcc -std=c99 -Wall -Wextra -Werror -fsyntax-only` against stub ESP-IDF headers in `test/stubs/`. The stubs are not part of the firmware build. This check goes away when `main/` exists (rmx-mower-gateway#138).
+- The glue code (the files with ESP-IDF calls) is checked by the real firmware build in CI (`build.yml`). The stub check `test/check_glue.sh` was removed in rmx-mower-gateway#138.
 
 ## Board test
 
