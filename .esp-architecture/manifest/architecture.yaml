@@ -1,0 +1,167 @@
+# yaml-language-server: $schema=file:///C:/Users/justa/.claude/plugins/cache/esp-architecture/esp-architecture/0.1.7/schema/architecture.schema.json
+# The design of rmx-mower-gateway, written from the approved drafts in ../draft/. What the gateway builds is in
+# ../brief/world.yaml.
+version: 1
+
+aspects:
+  - {device: sim7600, bus: uart_modem, names: [data link]}
+  - {device: sim7600, bus: gpio_modem, title: operation, names: [power, radio, sleep, status]}
+  - {device: user_led, bus: gpio_led, names: [light]}
+  - {device: autopilot_board, bus: uart_bridge, names: [messages]}
+
+layers:
+  - id: product_functions
+    name: product functions
+    description: The controller's parts, which do the work the autopilot asks for.
+    decisions: [DEC-005]
+  - id: drivers
+    name: drivers
+    description: One driver per device, which adapts its device to a small interface.
+    decisions: [DEC-005]
+  - id: communication
+    name: communication
+    description: The buses and pins that go off the processor.
+    decisions: [DEC-005]
+
+subsystems:
+  - id: top
+    name: main
+    description: Starts the controller. Not drawn in the software block diagram.
+    decisions: [DEC-001]
+  - id: ctr
+    name: controller
+    class: owner
+    description: Owns the modem bridge, the modem controller and the LED controller.
+    decisions: [DEC-001]
+  - id: brg
+    name: modem bridge
+    class: owner
+    parent: ctr
+    layer: product_functions
+    depends_on: [mdl, mch, cch]
+    description: Copies the modem bytes between the modem and the autopilot, and asks the autopilot to pause and continue.
+    decisions: [DEC-001, DEC-002]
+  - id: mdds
+    name: modem data driver
+    class: driver
+    description: Drives the modem's data link on UART1.
+    decisions: [DEC-004]
+  - id: mods
+    name: modem operation driver
+    class: driver
+    description: Drives the modem's pins.
+    decisions: [DEC-004]
+  - id: ldrvs
+    name: LED driver
+    class: driver
+    description: Drives the user LED.
+    decisions: [DEC-004]
+  - id: apd
+    name: autopilot driver
+    class: owner_driver
+    layer: drivers
+    description: Drives the bridge link to the autopilot, two channels in frames on UART2.
+    decisions: [DEC-003, DEC-004]
+  - id: chn
+    name: channels
+    class: owner
+    parent: apd
+    description: The modem channel and the control channel of the bridge link.
+    decisions: [DEC-003]
+
+components:
+  - id: main
+    subsystem: top
+    layer: product_functions
+    depends_on: [ctr]
+    description: Starts the controller.
+    decisions: [DEC-001]
+
+  - id: tom
+    name: to-modem buffer
+    subsystem: brg
+    layer: product_functions
+    description: Holds the bytes from the autopilot until the modem UART takes them.
+    requirements: [F-REQ-001, F-REQ-002]
+    decisions: [DEC-001]
+  - id: toa
+    name: to-autopilot buffer
+    subsystem: brg
+    layer: product_functions
+    description: Holds the bytes from the modem until the bridge link can carry them.
+    requirements: [F-REQ-001, F-REQ-002]
+    decisions: [DEC-001]
+  - id: bflw
+    name: flow control
+    subsystem: brg
+    layer: product_functions
+    description: Sends pause and continue on the control channel from the fill level of the to-modem buffer.
+    requirements: [F-REQ-002, NF-REQ-005]
+    decisions: [DEC-002]
+  - id: mctr
+    name: modem controller
+    lines: [pin commands, status reports, start notice]
+    subsystem: ctr
+    layer: product_functions
+    depends_on: [mop, cch]
+    description: Sets the modem pins on command, reports STATUS, and tells the autopilot after each start.
+    requirements: [F-REQ-003, F-REQ-004, F-REQ-010, F-REQ-011]
+    decisions: [DEC-001]
+  - id: lctr
+    name: LED controller
+    lines: [LED commands]
+    subsystem: ctr
+    layer: product_functions
+    depends_on: [ldrv, cch]
+    description: Turns the user LED on or off on command.
+    requirements: [F-REQ-005]
+    decisions: [DEC-001]
+
+  - id: mdl
+    name: modem data driver
+    subsystem: mdds
+    layer: drivers
+    hardware: [uart_modem]
+    description: Reads and writes the modem bytes on UART1, unchanged and not logged.
+    requirements: [F-REQ-001, NF-REQ-002, NF-REQ-004]
+    decisions: [DEC-004]
+  - id: mop
+    name: modem operation driver
+    subsystem: mods
+    layer: drivers
+    hardware: [gpio_modem]
+    description: Sets PWRKEY, FLIGHT and DTR, reads STATUS, and puts the pins in the safe state at start.
+    requirements: [F-REQ-003, F-REQ-004, F-REQ-011]
+    decisions: [DEC-004]
+  - id: ldrv
+    name: LED driver
+    subsystem: ldrvs
+    layer: drivers
+    hardware: [gpio_led]
+    description: Sets GPIO 12, low at reset.
+    requirements: [F-REQ-005]
+    decisions: [DEC-004]
+  - id: mch
+    name: modem channel
+    subsystem: chn
+    layer: drivers
+    depends_on: [frm]
+    description: Carries the modem bytes in frames of the modem channel.
+    requirements: [F-REQ-001, F-REQ-007]
+    decisions: [DEC-003]
+  - id: cch
+    name: control channel
+    subsystem: chn
+    layer: drivers
+    depends_on: [frm]
+    description: Carries pin commands, the modem status, LED commands and flow control. One TX queue for its three users.
+    requirements: [F-REQ-002, F-REQ-003, F-REQ-004, F-REQ-005, F-REQ-007, F-REQ-008]
+    decisions: [DEC-003]
+  - id: frm
+    name: framing
+    subsystem: apd
+    layer: drivers
+    hardware: [uart_bridge]
+    description: Builds and checks the frames (channel and CRC) on UART2, drops bad ones. One TX task, control frames first.
+    requirements: [F-REQ-007, F-REQ-008, NF-REQ-002, NF-REQ-003, NF-REQ-005]
+    decisions: [DEC-003]
