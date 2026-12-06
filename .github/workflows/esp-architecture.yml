@@ -1,0 +1,45 @@
+# esp-architecture checks. Copy to .github/workflows/esp-architecture.yml in your ESP-IDF project.
+# Missing components pass; violations fail. Not a required check yet: the rulesets of all rmx-lt repos come from
+# blade-of-grass tools/rulesets/apply.py (rmx-mower-gateway#142).
+name: esp-architecture
+
+on:
+  pull_request:
+  push:
+    branches: [development]
+
+permissions:
+  contents: read
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    env:
+      TOOLS: .esp-architecture-plugin/plugin/tools
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jRmx0/esp-architecture
+          ref: v0.1.16 # the plugin release the checks come from
+          path: .esp-architecture-plugin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r .esp-architecture-plugin/requirements.txt
+      - name: Brief
+        run: python "$TOOLS/validate_brief.py" --project .
+      - name: Manifest
+        run: python "$TOOLS/validate_manifest.py" .esp-architecture/manifest
+      - name: Requirements and decision records
+        run: python "$TOOLS/check_records.py" --project .
+      - name: Generated diagrams up to date
+        run: python "$TOOLS/generate_diagrams.py" --project . --check
+      - name: Architecture
+        run: |
+          set +e
+          out=$(python "$TOOLS/check_architecture.py" --project .)
+          status=$?
+          echo "$out"
+          printf '### esp-architecture\n```\n%s\n```\n' "$out" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
