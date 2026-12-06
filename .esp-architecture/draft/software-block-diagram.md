@@ -35,6 +35,7 @@ flowchart TD
       subgraph brg["modem bridge"]
         tom["to-modem buffer"]
         toa["to-autopilot buffer"]
+        bflw["flow control"]
       end
       mctr["modem controller<hr/>pin commands<br/>status reports<br/>start notice"]
       lctr["LED controller<hr/>LED commands"]
@@ -47,9 +48,7 @@ flowchart TD
         cch["control channel"]
       end
       frm["framing"]
-      flw["flow control"]
       chn ~~~ frm
-      chn ~~~ flw
     end
     u2["UART2"]
   end

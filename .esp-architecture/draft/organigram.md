@@ -17,12 +17,12 @@ flowchart TD
     subgraph brg["modem bridge"]
       tom[to-modem buffer]
       toa[to-autopilot buffer]
+      bflw[flow control]
     end
     mctr[modem controller]
     lctr[LED controller]
   end
   subgraph apd["autopilot driver"]
-    flw[flow control]
     subgraph chn["channels"]
       mch[modem channel]
       cch[control channel]
@@ -40,10 +40,9 @@ flowchart TD
   gl[GPIO 12]
 
   mainb --> ctr
-  brg --> mdl & mch & flw
+  brg --> mdl & mch & cch
   mctr --> mop & cch
   lctr --> ldrv & cch
-  flw --> cch
   mch & cch --> frm
   frm --> u2
   mdl --> u1
@@ -66,5 +65,5 @@ flowchart TD
 
 ## Shared boxes
 
-- `control channel` has three users: the modem controller, the LED controller and flow control. It has one TX queue.
+- `control channel` has three users: the modem controller, the LED controller and the modem bridge (its flow control, DEC-002). It has one TX queue.
 - `framing` has two users: the modem channel and the control channel. One TX task sends the frames, control frames before modem bytes.
