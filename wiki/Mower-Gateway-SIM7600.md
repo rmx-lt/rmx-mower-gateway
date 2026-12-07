@@ -28,7 +28,8 @@ Do not commit IMEI, ICCID or IMSI anywhere (public repos).
   (LilyGo waits up to 15 s; `MODEM_START_WAIT_MS`). It prints `RDY`, `+CPIN: READY`,
   `SMS DONE`, `PB DONE` URCs while booting.
 - **Off**: `AT+CPOF` (esp_modem `power_down()`), or PWRKEY HIGH ≥ 3 s.
-- A PWRKEY pulse on a running modem **turns it off** → always probe with `AT` first.
+- A 500 ms PWRKEY pulse on a running modem does nothing; only a pulse of 3 s or more turns it off. Verified on hardware 2026-12-07 ([rmx-mower-gateway#140](https://github.com/rmx-lt/rmx-mower-gateway/issues/140)): STATUS stayed high 15 to 30 s after a 500 ms pulse (three runs). After a 3000 ms pulse, STATUS went low about 20 s later. After a 500 ms pulse on an off modem, STATUS went high about 70 ms after the key press, and `AT` answered about 19 s later. The older note that any pulse turns a running modem off was wrong.
+- Back-to-back AT lines with no wait for the answer are lost: the modem answered 97 of 400 lines sent at the full 115200 baud (verified 2026-12-07). Send the next command after the answer. Raw data such as `AT+CFTRANRX` (a file to the modem's flash) takes 12400 bytes at the full rate without loss.
 - FLIGHT (GPIO25) HIGH is required; `AT+CFUN=1` = full function, `AT+CFUN=4` = RF off.
 - DTR (GPIO32) LOW = awake. Sleep: `AT+CSCLK=1`, then DTR HIGH lets the modem sleep;
   DTR LOW wakes it. RI (GPIO33) pulses on URCs/SMS/calls.

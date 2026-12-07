@@ -44,7 +44,9 @@ From LilyGo `examples/*/utilities.h` (`LILYGO_SIM7600X` block) and the README pi
 
 ## Bridge link to the autopilot (UART2)
 
-Decided 2026-12-06, not verified on hardware yet. Protocol: [Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart).
+Decided 2026-12-06. Protocol: [Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart). The wire itself is not verified on hardware yet: it needs the autopilot board ([rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16)).
+
+Verified on hardware 2026-12-07 with a mocked autopilot ([rmx-mower-gateway#140](https://github.com/rmx-lt/rmx-mower-gateway/issues/140), `tools/bridge_mock`): everything above `framing` works on this board with the real modem. That covers STARTED, STATUS, PIN_SET, LED_SET, PWRKEY_PULSE (500 ms and 3000 ms, measured at the pad to 1 ms), `AT` and `ATI` unchanged, flow control with 12400 bytes and no byte lost, and the drop of bad control messages. The results, and what the mock does not cover, are in [Mower-Gateway-Tools](Mower-Gateway-Tools#board-check-with-a-mocked-autopilot). A 500 ms PWRKEY pulse turns the modem on but not off: off needs 3 s or more.
 
 | Signal | Gateway GPIO | Autopilot (P4) GPIO | Settings |
 |---|---|---|---|

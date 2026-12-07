@@ -25,7 +25,7 @@ Board      LilyGo T-SIM7600 (ESP32), ESP32-WROVER-E N16R8: 16 MB flash, 8 MB PSR
 Modem      SIM7600G-H, fw LE20B04SIM7600G22, 115200 8N1, no RTS/CTS
 UART1      modem: ESP TX = GPIO27, ESP RX = GPIO26
 UART2      bridge link: TX GPIO23 -> P4 GPIO33, RX GPIO19 <- P4 GPIO32, 921600 8N1, no RTS/CTS (Mower-Protocol §14)
-Control    PWRKEY GPIO4 (HIGH 500 ms = on/off toggle), FLIGHT GPIO25 = HIGH, DTR GPIO32 = LOW,
+Control    PWRKEY GPIO4 (HIGH 500 ms = on, HIGH >= 3 s = off), FLIGHT GPIO25 = HIGH, DTR GPIO32 = LOW,
            RI GPIO33 (in), STATUS GPIO34 (in, 1 = on), LED GPIO12
 Safe state PWRKEY low, FLIGHT high, DTR low, LED off; the gateway never pulses PWRKEY by itself
 PC         COM6 (CH9102); ESP-IDF v6.1: . C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1
