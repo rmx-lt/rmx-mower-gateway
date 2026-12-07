@@ -15,7 +15,7 @@ Schematic: `C:\Repos\LilyGo-Modem-Series\schematic\esp32\T-SIM7600X-V1.3.pdf`
 | PSRAM | **8 MB** quad SPI @ 40 MHz, but **only 4 MB is mapped** (ESP32 address-space limit; the rest needs the himem API) | boot log of `tools/at_bridge` |
 | USB-UART bridge | WCH **CH9102** (VID 1A86 PID 55D4), shows up as **COM6** on the dev PC | Windows PnP |
 | Modem | SIMCom **SIM7600G-H** (global bands), P/N S2-1097D-Z31E3 | `ATI`, `AT+SIMCOMATI` |
-| Modem firmware | `LE20B04SIM7600G22` (`Revision: SIM7600G_V2.0.2`) — LilyGo offers B05 and B06 | `AT+SIMCOMATI` |
+| Modem firmware | `LE20B04SIM7600G22` (`Revision: SIM7600G_V2.0.2`) — LilyGo offers B05 and B06; stay on B04 (decided 2026-12-07, [issue 20](https://github.com/rmx-lt/rmx-mower-gateway/issues/20)) | `AT+SIMCOMATI` |
 | Battery | 18650 present, ~3.84 V (`AT+CBC`) | `AT+CBC` |
 
 > ⚠️ LilyGo's docs and wiki say "4 MB flash / WROVER-B N4R8". That is the older/cheaper
