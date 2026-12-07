@@ -10,7 +10,7 @@ SIMCom site: <https://www.simcom.com/product/SIM7600X.html>.
 | | |
 |---|---|
 | Model | `SIMCOM_SIM7600G-H` (`ATI`), P/N S2-1097D-Z31E3 |
-| Firmware | `LE20B04SIM7600G22` (`AT+SIMCOMATI`). Newer for this P/N: B05, B06 (LilyGo `docs/en/esp32/sim7600-esp32/upgrade/sim7600_upgrade.md`). **Only flash firmware for P/N S2-1097D**, or it bricks. Not needed so far: everything we tested works on B04. |
+| Firmware | `LE20B04SIM7600G22` (`AT+SIMCOMATI`). Newer for this P/N: B05, B06 (LilyGo `docs/en/esp32/sim7600-esp32/upgrade/sim7600_upgrade.md`). **Only flash firmware for P/N S2-1097D**, or it bricks. Decision (2026-12-07, [issue 20](https://github.com/rmx-lt/rmx-mower-gateway/issues/20)): stay on B04. Everything verified so far works on B04 (modem TLS and MQTT, PPP, the bridge check of rmx-mower-gateway#140). LilyGo publishes no release notes for B05 or B06. An update is a manual flash with the QDL tool, and a wrong image bricks the modem. Look again only when a modem bug (for example in the CMUX or PPP work of rmx-mower-autopilot#16) needs a newer image. LilyGo also offers B04, so a later update can be rolled back. |
 | UART | 115200 8N1 (`AT+IPR?` = 115200), no flow control (`AT+IFC?` = 0,0) |
 | USB PID mode | 9001 (`AT+CUSBPIDSWITCH?`) — only matters in USB modem mode |
 | SIM | Tele2 Lithuania prepaid "PILDYK" (MCC/MNC 246-03), `+CPIN: READY`, no PIN |
