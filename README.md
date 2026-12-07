@@ -6,9 +6,10 @@ directions. The other end is the autopilot (ESP32-P4, [rmx-mower-autopilot](http
 also sets the modem pins and the LED for the autopilot. The autopilot runs LTE, MQTT over TLS, NTRIP and OTA.
 ESP-IDF v6.1.
 
-The repo has no firmware yet. The rewrite
-[rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133) writes it from scratch, after the
-architecture. The tag `gateway-full-final` keeps the full gateway (LTE, MQTT, OTA) as an example only.
+The firmware is the built bridge: 12 components and `main/`, with host tests and two board checks. It is not
+verified on the real wire to the autopilot yet
+([rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16)). The tag `gateway-full-final`
+keeps the earlier full gateway (LTE, MQTT, OTA) as an example only.
 
 - **Docs:** [Mower-Gateway](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway) on the wiki and the
   [knowledge index](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge) (board, modem,
@@ -33,8 +34,15 @@ python -I -u tools\serial_log.py COM6 120
 
 ```
 .esp-architecture/  brief (requirements), manifest, diagrams, design decisions
-tools/              at_bridge (AT console firmware), at_session.py (AT script), ppp_smoke (PPP test),
-                    serial_log.py (read the log)
+main/               app_main: starts the controllers, then sends STARTED
+components/
+  features/         modem_bridge, modem_control, led (each: <feature>_api/ and impl/<component>/)
+  core/             autopilot_link (framing, modem_channel, control_channel)
+test/               host tests (Unity) of the pure logic: frame codec, control messages, flow thresholds
+tools/              board_test (drivers and UART2 loopback on the board), bridge_mock (gateway with a fake
+                    autopilot on the board), at_bridge (AT console firmware), at_session.py (AT script),
+                    ppp_smoke (PPP test), serial_log.py (read the log)
+.github/workflows/  build (pio run -e gateway), host-tests (pio test -e native), esp-architecture, wiki-check
 ```
 
 ## License

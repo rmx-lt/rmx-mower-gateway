@@ -1,10 +1,10 @@
 # Mower-Gateway-Knowledge: Knowledge index — LilyGo T-SIM7600 + ESP-IDF
 
-Start here. Facts marked "verified" were measured on the real board on 2026-10-19.
+Start here. Facts marked "verified" were measured on the real board on the date given. Without a date, the date is 2026-10-19. Pages about the modem bridge firmware (Architecture, Tools, Board-Hardware) are current. The pages SIM7600, PPP and Sources keep modem and board facts that were measured with the earlier full gateway (tag `gateway-full-final`). They stay true for the modem and the board.
 
 Reusable board and chip facts (T-SIM7600 header pinout, free GPIOs, the ESP32-P4 board) live in the private ESP knowledge hub `jRmx0/esp-knowledge` (local `C:\Repos\esp-knowledge`, read its `INDEX.md`). Put new board or chip facts there; gateway-specific knowledge stays on these `Mower-Gateway-*` pages.
 
-The gateway is the modem bridge ([Mower-Gateway](Mower-Gateway)). The pages below keep the board and modem facts. The full gateway (LTE, MQTT, OTA, identity on this ESP32) and its pages `Mower-Gateway-Plan` and `Mower-Gateway-Server-Contract` are at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final/wiki).
+The gateway is the modem bridge ([Mower-Gateway](Mower-Gateway)), built and tested on the board. The earlier full gateway (LTE, MQTT, OTA, identity on this ESP32) and its pages `Mower-Gateway-Plan` and `Mower-Gateway-Server-Contract` are at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final/wiki).
 
 **What the firmware must do** is in [`.esp-architecture/brief/requirements.md`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/.esp-architecture/brief/requirements.md) (`F-REQ-nnn` functional, `NF-REQ-nnn` non-functional). It is the source of truth: these pages describe how the requirements are met and cite their IDs; a new feature starts with its requirement there.
 
@@ -12,11 +12,11 @@ The gateway is the modem bridge ([Mower-Gateway](Mower-Gateway)). The pages belo
 |---|---|---|
 | 01 | [Mower-Gateway-Board-Hardware](Mower-Gateway-Board-Hardware) | pins, DIP switch, power, antennas, flash/PSRAM size, flashing tips |
 | 02 | [Mower-Gateway-SIM7600](Mower-Gateway-SIM7600) | modem firmware, power sequence, registration, AT commands, modem-internal TLS/MQTT (verified; no fallback), modem sleep and power saving |
-| 03 | [Mower-Gateway-ESP-IDF-Environment](Mower-Gateway-ESP-IDF-Environment) | toolchain paths, build/flash commands, IDF v6 changes, sdkconfig for this board |
+| 03 | [Mower-Gateway-ESP-IDF-Environment](Mower-Gateway-ESP-IDF-Environment) | toolchain paths, build/flash commands, `sdkconfig.defaults` and partitions of the bridge |
 | 04 | [Mower-Gateway-PPP](Mower-Gateway-PPP) | esp_modem + PPP (now on the autopilot): correct DTE config, startup sequence, pause-PPP vs CMUX (bench), robustness |
 | 05 | [Mower-Gateway-Architecture](Mower-Gateway-Architecture) | the firmware structure: a guide to `.esp-architecture/` |
 | — | [Mower-Gateway-Sources](Mower-Gateway-Sources) | where every fact came from (local repos, PDFs, web) |
-| — | [Mower-Gateway-Tools](Mower-Gateway-Tools) | AT bridge firmware, AT script, PPP smoke test |
+| — | [Mower-Gateway-Tools](Mower-Gateway-Tools) | build, flash and host tests of the bridge; board test, bridge mock, AT bridge, AT script, PPP smoke test |
 
 ## Quick facts (cheat sheet)
 
@@ -32,7 +32,7 @@ PC         COM6 (CH9102); ESP-IDF v6.1: . C:\Espressif\tools\Microsoft.v6.1.Powe
 SIM/APN    Tele2 LT "PILDYK", APN "internet", LTE band 1, CGNAT IP
 Data path  esp_modem PPP (ESP_MODEM_DCE_SIM7600) on the autopilot, through the bridge
 Secrets    none on the gateway (NF-REQ-004)
-Firmware   the modem bridge, 12 components + main/ (rewrite rmx-mower-gateway#133); tag gateway-full-final keeps the full gateway
+Firmware   the modem bridge: 12 components + main/, host tests, board_test and bridge_mock (verified 2026-12-07; real UART2 wire not yet, rmx-mower-autopilot#16); tag gateway-full-final keeps the earlier full gateway
 Options    issue 19 (2026-11-20, measured on the full gateway): pause-PPP vs CMUX, no modem-MQTT fallback, modem awake while working
 ```
 

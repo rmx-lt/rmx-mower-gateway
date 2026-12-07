@@ -1,6 +1,6 @@
 # Mower-Gateway-Architecture
 
-The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. All 12 components and `main/` have code (rmx-mower-gateway#138). The rewrite is [rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133). The structure of the full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
+The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. All 12 components and `main/` have code (rmx-mower-gateway#137 and #138). The status and what is verified are in [Mower-Gateway](Mower-Gateway) §1. The structure of the earlier full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
 
 ## 1. Files
 
@@ -24,7 +24,7 @@ The esp-architecture tools (plugin v0.1.16) check the files: `validate_brief.py`
 | Drivers | One driver per device (DEC-004): the `modem_data_driver` (UART1), the `modem_operation_driver` (modem pins), the `led_driver`, and the `autopilot_driver` with its `channels` (`modem_channel`, `control_channel`) and `framing` (DEC-003) |
 | Communication | UART1, UART2 and the GPIOs |
 
-There are three layers (DEC-005). The task watchdog of ESP-IDF restarts the gateway when a task stops (DEC-006). The frame format keeps the COBS and CRC-16 of the old `rmx_codec` (at the tag `gateway-full-final`) with a channel byte, in code written new (DEC-007).
+There are three layers (DEC-005). The task watchdog of ESP-IDF restarts the gateway when a task stops (DEC-006). The frame format keeps the COBS and CRC-16 of the old `rmx_codec` (at the tag `gateway-full-final`) with a channel byte, in code written new (DEC-007; the host tests `test/test_frame_codec` cover it).
 
 ## 3. Code paths and feature apis
 
@@ -46,7 +46,7 @@ The code is grouped in three features and one core group (`manifest/features.yam
 
 ## 4. Architecture check in CI
 
-The workflow `.github/workflows/esp-architecture.yml` runs the esp-architecture v0.1.16 checks on every PR. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The check is not a required check yet.
+The workflow `.github/workflows/esp-architecture.yml` runs the esp-architecture v0.1.16 checks on every PR. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
 
 ## 5. Bridge link
 
@@ -72,4 +72,6 @@ I (1221) main: started
 I (1222) main_task: Returned from app_main()
 ```
 
-`main: started` comes after STARTED was queued on UART2. The check of STARTED and of the modem bytes on the real UART2 wire is rmx-mower-gateway#140.
+`main: started` comes after STARTED was queued on UART2.
+
+Verified on the board with a mocked autopilot, 2026-12-07 (rmx-mower-gateway#140, [Mower-Gateway-Tools](Mower-Gateway-Tools#board-check-with-a-mocked-autopilot)): STARTED is the first control frame, the control messages and the pins work, modem bytes pass unchanged, and flow control loses no byte. Not verified: STARTED and the modem bytes on the real UART2 wire, the rate and the delay (rmx-mower-autopilot#16).
