@@ -6,8 +6,10 @@ Goal: ESP-IDF firmware on a LilyGo T-SIM7600 (ESP32 + SIM7600G-H) that is a thin
 modem bytes unchanged between the SIM7600 and the autopilot (ESP32-P4), and sets the modem pins and the LED for the
 autopilot, over one UART with two channels (wiki Mower-Protocol §14). It holds no secrets and has no LTE, MQTT, TLS,
 NTRIP or OTA logic: the autopilot (`rmx-mower-autopilot`) runs all of that. The design is `.esp-architecture/`
-(brief, manifest, decisions DEC-nnn). The firmware (all 12 components and `main/`) was written from scratch
-after the architecture, in the rewrite rmx-mower-gateway#133. The tag `gateway-full-final` keeps the full gateway as an example only.
+(brief, manifest, decisions DEC-nnn). The firmware is built: 12 components (`components/features/`,
+`components/core/`) and `main/`, with host tests in `test/` and board tools in `tools/` (`board_test`, `bridge_mock`).
+CI runs the build, the host tests and the architecture check. The real UART2 wire to the autopilot is not verified yet
+(rmx-mower-autopilot#16). The tag `gateway-full-final` keeps the earlier full gateway as an example only.
 
 **Read `wiki/Mower-Gateway-Knowledge.md` first** (local, in this repo; online:
 https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge). It indexes

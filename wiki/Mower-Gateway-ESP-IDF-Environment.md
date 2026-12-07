@@ -17,7 +17,9 @@ and `espressif/cjson 1.7.19~2` but **not** `esp_modem`). The component manager s
 falls back to the online registry: `espressif/esp_modem 2.1.0` downloaded fine.
 Offline alternative: `override_path: "C:/Repos/esp-protocols/components/esp_modem"`.
 
-### Build / flash / monitor (PowerShell)
+### Build / flash with idf.py (PowerShell, fallback)
+
+PlatformIO is the main tool for the gateway firmware (`pio run -e gateway`, see [Mower-Gateway-Tools](Mower-Gateway-Tools#platformio-build-the-main-tool)). `idf.py` builds the tools `board_test`, `bridge_mock`, `at_bridge` and `ppp_smoke`, and is a fallback for the gateway.
 
 ```powershell
 . C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1
@@ -36,18 +38,14 @@ Read-only chip check: `python -m esptool --port COM6 flash-id`.
 
 ## ESP-IDF v6 changes that matter here
 
-- **MQTT is no longer in IDF.** Add `espressif/mqtt` (`idf.py add-dependency espressif/mqtt`
-  or in the component's `idf_component.yml`). Headers/API (`mqtt_client.h`, `esp_mqtt_client_config_t`) unchanged.
-- **cJSON (`json` component) is no longer in IDF.** Use `espressif/cjson` (`^1.7.19`).
-  Remove `json` from `REQUIRES`.
-- Drivers are split (`esp_driver_uart`, `esp_driver_gpio`, …): list them in
-  `PRIV_REQUIRES`.
+- Drivers are split (`esp_driver_uart`, `esp_driver_gpio`, ...): list them in `PRIV_REQUIRES` of the component.
+- **MQTT and cJSON are no longer in IDF.** The bridge needs neither. The tools `ppp_smoke` and the earlier full gateway add `espressif/mqtt` and `espressif/cjson` as managed components.
 - Source: IDF v6.0 migration guide, protocols section
   (<https://docs.espressif.com/projects/esp-idf/en/release-v6.0/esp32/migration-guides/release-6.x/6.0/protocols.html>).
 
-## sdkconfig.defaults for this board
+## sdkconfig.defaults for the bridge
 
-The board settings below are in the gateway's `sdkconfig.defaults`. The PPP and TLS lines are what `tools/ppp_smoke` needs; the gateway has neither (#139).
+The gateway's `sdkconfig.defaults` (both PlatformIO and `idf.py` read it):
 
 ```
 CONFIG_IDF_TARGET="esp32"
@@ -57,28 +55,19 @@ CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 CONFIG_SPIRAM=y                          # 8 MB found, 4 MB mapped into the heap
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
-# PPP (esp_modem)
-CONFIG_LWIP_PPP_SUPPORT=y
-CONFIG_LWIP_PPP_NOTIFY_PHASE_SUPPORT=y
-CONFIG_LWIP_PPP_PAP_SUPPORT=y
-CONFIG_LWIP_PPP_ENABLE_IPV6=n
-CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=4096
-CONFIG_COMPILER_CXX_EXCEPTIONS=y        # esp_modem C++ core
-# TLS roots
-CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
-CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+CONFIG_PARTITION_TABLE_CUSTOM=y          # partitions.csv
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y    # a crash leaves an ELF core dump (see Mower-Gateway-Tools)
+CONFIG_ESP_TASK_WDT_PANIC=y              # a stopped task restarts the gateway (DEC-006, NF-REQ-001)
+CONFIG_FREERTOS_HZ=1000                  # 1 ms ticks: short timeouts are not rounded to none (NF-REQ-003)
 ```
 
 Notes:
-- The gateway uses [`partitions.csv`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/partitions.csv) (since #139, 2026-12-06): NVS 24 KB, phy_init, one **4 MB factory app** (no OTA slots) and a 128 KB `coredump` partition at 0x410000. The full gateway had two 4 MB OTA slots and its image was 756 KB (2026-11-20); its table is at the tag `gateway-full-final`. A partition table change needs a USB flash (`pio run -e gateway -t upload`).
-- The default partition table has a **1 MB** factory app. The smoke test
-  (esp_modem + PPP + esp_http_client + esp-mqtt + full cert bundle) is already
-  **808 KB** (`idf.py size`). For the real firmware use a custom partition table
-  (16 MB flash allows two 3–4 MB OTA slots + NVS + storage).
+- [`partitions.csv`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/partitions.csv): NVS 24 KB, phy_init, one 4 MB factory app (no OTA slots) and a 128 KB `coredump` partition at 0x410000. The gateway holds no credential, so NVS holds only what ESP-IDF itself keeps. A partition table change needs a USB flash (`pio run -e gateway -t upload`).
+- The earlier full gateway had two 4 MB OTA slots, and its table is at the tag `gateway-full-final`.
 - PSRAM: "Virtual address not enough for PSRAM, map as much as we can. 4MB is mapped" is
-  normal on ESP32. Use `CONFIG_SPIRAM_BANKSWITCH_ENABLE` + himem API only if > 4 MB is needed.
-- After PPP + HTTPS + MQTTS the smoke test had ~4.4 MB free heap (mostly PSRAM).
-  Internal RAM is what matters for TLS buffers; `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`
-  / `CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC` can move mbedTLS buffers to PSRAM if internal RAM runs low.
-- `CONFIG_MBEDTLS_HAVE_TIME_DATE` is off by default → mbedTLS does not check certificate validity dates. The full gateway turned it on (issue 18, 2026-11-19); see [Mower-Gateway-Plan at the tag gateway-full-final](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Plan.md), "Certificate dates".
-- UART0 (GPIO1/3) is the console. The modem uses UART1 (any free UART works; esp_modem default is UART_NUM_1).
+  normal on ESP32.
+- UART0 (GPIO1/3) is the console. UART1 is the modem. UART2 is the bridge link.
+
+### Settings of the tools only
+
+The tool `tools/ppp_smoke` has its own `sdkconfig.defaults` with PPP, C++ exceptions and the full TLS certificate bundle. Its image is 808 KB (`idf.py size`), and it had about 4.4 MB free heap after PPP, HTTPS and MQTTS. The bridge has none of these settings. The earlier full gateway turned on `CONFIG_MBEDTLS_HAVE_TIME_DATE` (issue 18, 2026-11-19; see [Mower-Gateway-Plan at the tag gateway-full-final](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Plan.md), "Certificate dates").

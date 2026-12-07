@@ -53,7 +53,7 @@ and no other activity is pending; it wakes itself for incoming calls, SMS and UR
 Not tested: whether PPP data survives a UART sleep (downlink data while asleep), current draw in each state.
 
 **Recommendation.** While the mower works, keep the modem awake (DTR LOW, PPP up): the link must answer within seconds and
-the gateway's draw is small next to the drive motors (to be measured: [rmx-mower-gateway#99](https://github.com/rmx-lt/rmx-mower-gateway/issues/99)).
+the gateway's draw is small next to the drive motors (not measured yet: [rmx-mower-gateway#99](https://github.com/rmx-lt/rmx-mower-gateway/issues/99)).
 For a parked mode, the simple levers are modem off (`AT+CPOF` / PWRKEY) or RF off (`AT+CFUN=0`/`4`) with a wake timer, not CSCLK
 sleep with PPP. PSM/eDRX need network support and do not fit an always-on MQTT link.
 
@@ -79,11 +79,13 @@ found only one weak foreign GSM cell.
 
 ## Two ways to get data through the modem
 
+This comparison was made for the earlier full gateway. In the bridge, the autopilot is the host that runs option A.
+
 | | A. PPP (ESP32 does TCP/IP + TLS) | B. Modem-internal stack (AT commands) |
 |---|---|---|
 | How | `ATD*99#` → PPP; lwIP on the ESP32; esp_modem component | `AT+NETOPEN`, `AT+CCHOPEN` (TLS sockets), `AT+CMQTT*`, `AT+HTTP*` |
 | TLS | mbedTLS on the ESP32: TLS 1.2/1.3, full control, cert bundle | modem's TLS: **max TLS 1.2**, SNI **off by default**, CA file must be uploaded |
-| MQTT lib | esp-mqtt (`espressif/mqtt`) — the gateway firmware has no HTTP client | parse AT URCs yourself (TinyGSM does this in Arduino) |
+| MQTT lib | esp-mqtt (`espressif/mqtt`), as the earlier full gateway did (the bridge has no HTTP client and no MQTT) | parse AT URCs yourself (TinyGSM does this in Arduino) |
 | AT while online | needs CMUX (`AT+CMUX=0`, works, see 04) or pausing PPP (chosen) | always available |
 | Client identity | board-made P-256 key in ESP NVS, never leaves the ESP | key and certificate would have to sit in the modem file system: a second identity |
 | Status | **chosen path** (see 04) | TLS and MQTT verified working (below); **not used as a fallback** (see "Recommendation") |
