@@ -9,6 +9,7 @@ The full gateway's tools (`mqtt_cmd.ps1`, `mqtt_watch.ps1`, `provision_cert.ps1`
 | [`at_bridge/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/at_bridge) | ESP-IDF app: powers the modem with the board's pin sequence, then bridges USB console ⇄ modem UART (like LilyGo's ATdebug). |
 | [`at_session.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/at_session.py) | Host script: resets the ESP, waits for `at_bridge`, sends AT commands, prints replies. |
 | [`board_test/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/board_test) | ESP-IDF app: builds the components without `main/` and tests the drivers and the bridge link on the board (see "Board test"). |
+| [`bridge_mock/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/bridge_mock) | ESP-IDF app: the real gateway firmware with a fake `framing` and a task that plays the autopilot (see "Board check with a mocked autopilot"). |
 | [`serial_log.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/serial_log.py) | Host script: resets the ESP and prints its log (`COM6 [seconds] [--until TEXT]`). It needs pyserial: PlatformIO's Python has it (`~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 70`, verified 2026-12-07). |
 | [`ppp_smoke/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/ppp_smoke) | ESP-IDF app: esp_modem PPP → HTTPS GET `app.rmx.lt/health` → MQTTS to `mqtt.rmx.lt:8883` with a fake login (expects CONNACK 5). The reference for the gateway firmware. |
 
@@ -39,7 +40,7 @@ Command prefixes: `wait=<ms>:` (timeout), `expect=<text>|` (wait for a URC such 
 verified TLS test: see [Mower-Gateway-SIM7600](Mower-Gateway-SIM7600).
 
 Bridge commands (type a line starting with `~`): `~status` (STATUS/RING/FLIGHT/DTR levels),
-`~pwr` (500 ms PWRKEY pulse — toggles power!), `~pwroff` (3 s), `~flight0`/`~flight1`, `~dtr0`/`~dtr1`
+`~pwr` (500 ms PWRKEY pulse: turns an off modem on, does nothing to a running one, verified 2026-12-07), `~pwroff` (3 s: turns it off), `~flight0`/`~flight1`, `~dtr0`/`~dtr1`
 (DTR LOW/HIGH; with `AT+CSCLK=1`, HIGH lets the modem sleep — verified 2026-11-20), `~baud N`.
 
 ## Reading a core dump
@@ -97,7 +98,7 @@ Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml
 
 ## Board test
 
-`tools/board_test` builds the repo's components with the esp-architecture glob and no `main/` (`idf.py` only: `cd toolsoard_test; idf.py set-target esp32; idf.py build; idf.py -p COM6 -b 921600 flash`). It prints `board_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). Verified on the board 2026-12-07 (rmx-mower-gateway#137):
+`tools/board_test` builds the repo's components with the esp-architecture glob and no `main/` (`idf.py` only: `cd tools\board_test; idf.py set-target esp32; idf.py build; idf.py -p COM6 -b 921600 flash`). It prints `board_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). Verified on the board 2026-12-07 (rmx-mower-gateway#137):
 
 - Safe state at start: PWRKEY low, FLIGHT high, DTR low. STATUS (GPIO34) reads high while the modem is on, and the modem stays on across an ESP32 reset (the auto-reset of the serial port).
 - If STATUS is low at start, the test pulses PWRKEY 500 ms once and waits for STATUS. The gateway firmware never does this.
@@ -105,3 +106,41 @@ Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml
 - UART2 (`framing`) runs in the UART's internal loopback (`uart_set_loop_back`), so the frames the gateway sends come back through its own RX task, without a second serial port. 600 bytes through `autopilot_link_data_out_send` come back in order, split in three frames. Modem bytes read from UART1 (`AT`) go out as modem frames and come back unchanged. Of 8 modem frames and then 1 control frame queued together, the control frame arrives second, not last.
 - `framing_rx` and `framing_tx` (3072-byte stacks) use about 850 and 1200 bytes. Both are on the task watchdog.
 - The modem needs 10 to 15 s after a power-on before it answers `AT`.
+
+## Board check with a mocked autopilot
+
+`tools/bridge_mock` checks the gateway above `framing` on the board, without a second chip or a USB-UART adapter ([rmx-mower-gateway#140](https://github.com/rmx-lt/rmx-mower-gateway/issues/140)). It builds the real components and the real `main/main.c`, whose `app_main` is renamed `gateway_app_main` by a compile definition. Only the component `framing` is a fake: `tools/bridge_mock/components/framing` has the real header `framing.h` and puts each frame in a queue (8 frames per channel), with no UART. The real `framing` is left out of the component search. The task `autopilot_mock` (priority 12, as `framing_rx`) plays the autopilot: it hands control and modem payloads to the receivers the components registered, and reads every frame they pass to `framing_write`. The modem on UART1 is real.
+
+Build and run it with `idf.py` (PowerShell, ESP-IDF v6.1 profile loaded):
+
+```powershell
+cd tools\bridge_mock
+idf.py set-target esp32   # first time only
+idf.py build
+idf.py -p COM6 -b 921600 flash
+cd ..\..
+~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 240 --until "failed)"
+```
+
+It prints `bridge_mock: PASS (0 failed)` or `FAIL`, in about 75 s. It logs no modem byte except the `Model:` and `Revision:` lines of `ATI` (NF-REQ-004). It powers the modem off and on again. Afterwards, flash the gateway firmware again (`pio run -e gateway -t upload`).
+
+Verified on hardware 2026-12-07 (PASS, 0 failed):
+
+- STARTED is the first control frame after the start.
+- STATUS_GET is answered by STATUS `0x05`: the modem is on (bit 0), FLIGHT high, the rest low.
+- PIN_SET of FLIGHT and DTR, and LED_SET, are each answered by STATUS with the new level, and the pads read the same level. FLIGHT and DTR end in the safe state.
+- PWRKEY_PULSE 500 ms: PWRKEY is high for 499 to 500 ms at the pad (polled every 1 ms). STATUS comes 0 ms after the fall. A PIN_SET PWRKEY low and a second PWRKEY_PULSE sent 100 ms into the pulse are dropped: the pad stays high for the full time, and no second pulse follows. During a pulse, the only control frame is a STATUS for a change of the STATUS input.
+- The 500 ms pulse does not turn a running modem off (see [Mower-Gateway-SIM7600](Mower-Gateway-SIM7600)). The check then sends a PWRKEY_PULSE of 3000 ms (high for 3000 ms): STATUS bit 0 goes low about 20 s later. A PWRKEY_PULSE of 500 ms turns the modem on again: STATUS bit 0 goes high 70 ms after PWRKEY rose, and the modem answers `AT` 19 s later.
+- `AT` sent as a modem frame comes back as `AT\r\r\nOK\r\n` exactly. `ATI` comes back with echo, `Model: SIMCOM_SIM7600G-H`, `Revision: SIM7600G_V2.0.2`, and `OK`.
+- Flow control: the mock writes a file of 12400 bytes to the modem with `AT+CFTRANRX`, one frame of 251 bytes every 3 ms (about 84 KB/s, near the link's 92 KB/s). PAUSE comes after 9287 to 9538 bytes. The mock then sends 1024 more bytes, the most §14.4 allows, and stops. RESUME follows, and all 12400 bytes go through in 1.1 s. The modem answers `OK`, and the file read back with `AT+CFTRANTX` is the same 12400 bytes. `to_modem` logs no lost byte. The check deletes the file.
+- Bad control messages are dropped, with no STATUS and no pin change: unknown types (`0x00`, `0x09`, `0xff`), wrong lengths (STATUS_GET, PIN_SET, PWRKEY_PULSE, LED_SET), values out of range (PIN_SET pin 0 and 4, level 2, PWRKEY_PULSE 0 and 5001 ms, LED_SET 2), and the messages of the other direction (STARTED, STATUS, PAUSE, RESUME). STATUS_GET and LED_SET work afterwards.
+
+Back-to-back `AT` lines do not work for a flow test: at the full rate the modem answered only 97 of 400 lines, because it drops a line that arrives while it still runs the line before. The gateway lost no byte in that run either. So the check uses a raw transfer.
+
+What the mock does not cover:
+
+- The real `framing` and UART2: the wire (GPIO23 and GPIO19 at 921600 baud), COBS, the CRC and the drop of damaged frames on the board, and control frames ahead of modem frames. The board test (`tools/board_test`, UART2 in its internal loopback) and the host tests of `frame_codec` cover these in part. The real wire moves to [rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16).
+- The rate in both directions (NF-REQ-002) and the delay (NF-REQ-003). The mock's queue has no wire time, and the mock reads the modem frames only between its own steps.
+- PAUSE that travels on a wire: the mock sees PAUSE as soon as `framing_write` returns, and then sends 1024 bytes to stand for the delay.
+- The task watchdog of `framing_rx` and `framing_tx`: the fake has no tasks.
+

@@ -43,7 +43,7 @@ free GPIOs; put new board or chip facts there, and keep gateway-specific knowled
 
 - Modem UART: UART1, TX 27, RX 26, 115200 8N1, no RTS/CTS (esp_modem's default pins tx 25, rx 26, rts 27, cts 23 are wrong here).
 - Bridge link: UART2, TX GPIO23 to P4 GPIO33, RX GPIO19 from P4 GPIO32, 921600 8N1, no RTS/CTS, no reset line.
-- Safe state at start: FLIGHT (GPIO25) HIGH, DTR (GPIO32) LOW, PWRKEY (GPIO4) LOW, LED (GPIO12) LOW. PWRKEY HIGH 500 ms toggles the modem's power: the gateway never pulses it by itself.
+- Safe state at start: FLIGHT (GPIO25) HIGH, DTR (GPIO32) LOW, PWRKEY (GPIO4) LOW, LED (GPIO12) LOW. PWRKEY HIGH 500 ms turns an off modem on, HIGH 3 s or more turns a running one off (500 ms on a running modem does nothing, verified 2026-12-07): the gateway never pulses it by itself.
 - GPIO12 (LED) is a strapping pin: keep it low at reset.
 - The gateway never reads, changes or logs the modem bytes.
 

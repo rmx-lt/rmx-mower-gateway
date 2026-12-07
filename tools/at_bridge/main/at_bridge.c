@@ -4,7 +4,8 @@
  * Powers the modem up with the board's pin sequence, then forwards bytes
  * between the USB console (UART0) and the modem (UART1), like LilyGo's
  * ATdebug example. Lines starting with '~' are bridge commands:
- *   ~pwr     pulse PWRKEY (toggles modem power: on if off, off if on)
+ *   ~pwr     pulse PWRKEY 500 ms (turns an off modem on; a running one stays on)
+ *   ~pwroff  pulse PWRKEY 3 s (turns a running modem off)
  *   ~status  print the STATUS pin, FLIGHT and DTR levels
  *   ~flight0 / ~flight1   drive the FLIGHT pin (1 = radio allowed)
  *   ~dtr0 / ~dtr1         drive DTR (1 lets the modem sleep after AT+CSCLK=1)
