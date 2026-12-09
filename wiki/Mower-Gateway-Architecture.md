@@ -14,7 +14,7 @@ The structure of the gateway firmware, the modem bridge. The source of truth is 
 | `diagrams/` | The diagrams generated from the manifest. They match the drafts |
 | `design-decisions/` | DEC-001 to DEC-010 |
 
-The esp-architecture tools (plugin v0.1.16) check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py`, `compare_diagrams.py` and `check_architecture.py`. An ID is the name in snake_case, for example the component `modem_controller`.
+The esp-architecture tools (plugin v0.1.17) check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py`, `compare_diagrams.py` and `check_architecture.py`. An ID is the name in snake_case, for example the component `modem_controller`.
 
 ## 2. Layers and parts
 
@@ -46,7 +46,7 @@ The code is grouped in three features and one core group (`manifest/features.yam
 
 ## 4. Architecture check in CI
 
-The workflow `.github/workflows/esp-architecture.yml` runs the esp-architecture v0.1.16 checks on every PR. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
+The workflow `.github/workflows/esp-architecture.yml` runs the esp-architecture v0.1.17 checks on every PR. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
 
 ## 5. Bridge link
 

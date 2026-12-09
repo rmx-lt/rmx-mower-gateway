@@ -2,7 +2,7 @@
 
 ## Context
 
-The core group `autopilot_link` (framing, modem channel, control channel) serves three features: `modem_bridge`, `modem_control` and `led`. A core group may not call a feature, but the control channel must pass PIN_SET, PWRKEY_PULSE, STATUS_GET and LED_SET to the features, and the modem channel must pass the modem bytes to the bridge. The STATUS message (wiki Mower-Protocol §14.3) holds bits of two features: STATUS, PWRKEY, FLIGHT and DTR of `modem_control`, and the LED of `led`. The architecture check (esp-architecture v0.1.16) needs a `<header>_init` in every api header, and reports a user that does not call every function of a header it uses.
+The core group `autopilot_link` (framing, modem channel, control channel) serves three features: `modem_bridge`, `modem_control` and `led`. A core group may not call a feature, but the control channel must pass PIN_SET, PWRKEY_PULSE, STATUS_GET and LED_SET to the features, and the modem channel must pass the modem bytes to the bridge. The STATUS message (wiki Mower-Protocol §14.3) holds bits of two features: STATUS, PWRKEY, FLIGHT and DTR of `modem_control`, and the LED of `led`. The architecture check (esp-architecture v0.1.17) needs a `<header>_init` in every api header, and reports a user that does not call every function of a header it uses.
 
 ## Decision
 
