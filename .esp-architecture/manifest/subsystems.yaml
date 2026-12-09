@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/subsystems.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.17/plugin/schema/subsystems.schema.json
 version: 1
 subsystems:
   - id: startup

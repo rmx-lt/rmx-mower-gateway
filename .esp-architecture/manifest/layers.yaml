@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/layers.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.17/plugin/schema/layers.schema.json
 # The layers of rmx-mower-gateway, from the top. What the gateway builds is in ../../brief/world.yaml.
 version: 1
 allow_sideways: true

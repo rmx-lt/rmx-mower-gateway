@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jRmx0/esp-architecture
-          ref: v0.1.16 # the plugin release the checks come from
+          ref: v0.1.17 # the plugin release the checks come from
           path: .esp-architecture-plugin
       - uses: actions/setup-python@v5
         with:

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.16/plugin/schema/features.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.17/plugin/schema/features.schema.json
 # Features and core groups. Other entries and main include only the api headers; a component interface is used
 # only inside its own entry (DEC-009).
 version: 1
