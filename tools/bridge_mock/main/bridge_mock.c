@@ -1,6 +1,6 @@
 /*
  * Board check of the gateway with a mocked autopilot (rmx-mower-gateway#140). The real main/main.c starts the real
- * components in the order of DEC-010; only `framing` is a fake (components/framing). The task autopilot_mock then
+ * components in the order of main/main.c; only `framing` is a fake (components/framing). The task autopilot_mock then
  * plays the autopilot: it hands control and modem payloads to the receivers the components registered, and reads
  * every frame they pass to framing_write. The modem on UART1 is real.
  * It logs no modem byte, except the Model and Revision lines of ATI (never IMEI, ICCID or IMSI, NF-REQ-004).
@@ -515,7 +515,7 @@ static void autopilot_mock(void *arg)
 
 void app_main(void)
 {
-    gateway_app_main(); /* the real start: modem_control, led, modem_bridge, then STARTED (DEC-010) */
+    gateway_app_main(); /* the real start: modem_control, led, modem_bridge, then STARTED */
     /* The priority of framing_rx (12): the mock calls the receivers where framing_rx would. */
     xTaskCreate(autopilot_mock, "autopilot_mock", 8192, NULL, 12, NULL);
 }

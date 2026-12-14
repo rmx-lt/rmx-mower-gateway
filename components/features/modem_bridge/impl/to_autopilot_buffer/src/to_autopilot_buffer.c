@@ -19,7 +19,7 @@
 #define TASK_PRIORITY 11
 #define TASK_STACK 3072
 
-static bool s_started; /* shortcut: not safe if two tasks start at once; main starts in order (DEC-010) */
+static bool s_started; /* shortcut: not safe if two tasks start at once; main starts in order */
 
 static void to_autopilot_task(void *arg)
 {

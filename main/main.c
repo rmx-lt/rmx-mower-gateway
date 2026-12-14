@@ -1,5 +1,5 @@
-/* app_main: the start order of DEC-010. The task watchdog comes from the configuration (DEC-006). F-REQ-010,
- * F-REQ-011, NF-REQ-001. */
+/* app_main: the start order is modem_control, led, modem_bridge, then STARTED. The task watchdog comes from the
+ * configuration. F-REQ-010, F-REQ-011, NF-REQ-001. */
 #include "esp_err.h"
 #include "esp_log.h"
 #include "led.h"

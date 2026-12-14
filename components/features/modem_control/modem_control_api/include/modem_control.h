@@ -10,5 +10,5 @@
  */
 esp_err_t modem_control_init(void);
 
-/** Tell the autopilot that the gateway started (STARTED). Call it once, after every feature is ready (DEC-010). */
+/** Tell the autopilot that the gateway started (STARTED). Call it once, after every feature is ready. */
 esp_err_t modem_control_send_started(void);

@@ -1,5 +1,5 @@
 /*
- * autopilot_link_data_in.h and autopilot_link_data_out.h over framing.h: the modem channel, 0x01 (DEC-009, wiki
+ * autopilot_link_data_in.h and autopilot_link_data_out.h over framing.h: the modem channel, 0x01 (wiki
  * Mower-Protocol §14.2). The bytes go through unchanged and are never logged (NF-REQ-004). F-REQ-001, F-REQ-007.
  */
 #include <stdbool.h>

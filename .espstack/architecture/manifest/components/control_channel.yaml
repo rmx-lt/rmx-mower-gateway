@@ -6,7 +6,7 @@ feature: autopilot_link
 layer: drivers
 description: >-
   Carries the pin commands, STATUS, LED commands, flow control and the start notice. Keeps the STATUS byte. Its
-  message codec is pure logic with no ESP-IDF header (DEC-008).
+  message codec is pure logic with no ESP-IDF header.
 uses: [framing.h]
 idf_requires: [freertos]
 requirements: [F-REQ-002, F-REQ-003, F-REQ-004, F-REQ-005, F-REQ-007, F-REQ-008, F-REQ-010, NF-REQ-005]

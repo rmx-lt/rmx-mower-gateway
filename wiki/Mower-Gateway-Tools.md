@@ -91,7 +91,7 @@ Verified on hardware 2026-11-08, with the earlier full gateway (the PlatformIO s
 ## Host tests
 
 Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml`).
-- `pio test -e native` builds the pure files of DEC-008 with a PC compiler and runs the Unity tests in `test/`. Each test file includes the `.c` file it tests by path, so the environment needs no source filter. The native platform needs a C compiler on PATH (`C:\mingw64\bin` here).
+- `pio test -e native` builds the pure files (no ESP-IDF header) with a PC compiler and runs the Unity tests in `test/`. Each test file includes the `.c` file it tests by path, so the environment needs no source filter. The native platform needs a C compiler on PATH (`C:\mingw64\bin` here).
 - The glue code (the files with ESP-IDF calls) is checked by the real firmware build in CI (`build.yml`). The stub check `test/check_glue.sh` was removed in rmx-mower-gateway#138.
 
 ## Board test

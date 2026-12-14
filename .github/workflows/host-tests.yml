@@ -1,4 +1,4 @@
-# Host tests of the pure logic (NF-REQ-005, DEC-008).
+# Host tests of the pure logic (NF-REQ-005).
 name: host-tests
 
 on:

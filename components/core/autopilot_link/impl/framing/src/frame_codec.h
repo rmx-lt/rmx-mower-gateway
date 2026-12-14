@@ -1,6 +1,6 @@
 #pragma once
 
-/* Pure frame codec: COBS, CRC-16/CCITT-FALSE and the deframer (DEC-007, DEC-008). No ESP-IDF header.
+/* Pure frame codec: COBS, CRC-16/CCITT-FALSE and the deframer. No ESP-IDF header.
  * A frame is COBS(channel | payload | CRC-16 little-endian), then 0x00 (wiki Mower-Protocol §14.1). */
 
 #include <stdbool.h>

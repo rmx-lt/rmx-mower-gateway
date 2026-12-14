@@ -1,6 +1,6 @@
 #pragma once
 
-/* Pure codec of the control messages (wiki Mower-Protocol §14.3, DEC-008). No ESP-IDF header.
+/* Pure codec of the control messages (wiki Mower-Protocol §14.3). No ESP-IDF header.
  * The first byte of a control payload is the type, the rest its body, numbers little-endian. */
 
 #include <stdbool.h>

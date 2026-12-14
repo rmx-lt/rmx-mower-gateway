@@ -5,7 +5,7 @@
 #include "esp_err.h"
 
 /*
- * Frames on UART2 (wiki Mower-Protocol §14.1, DEC-007): COBS(channel | payload | CRC-16), then 0x00.
+ * Frames on UART2 (wiki Mower-Protocol §14.1): COBS(channel | payload | CRC-16), then 0x00.
  * One RX task checks the frames and drops bad ones; one TX task sends control frames before modem frames.
  * No close yet: no component owns recovery. F-REQ-007, F-REQ-008.
  */
