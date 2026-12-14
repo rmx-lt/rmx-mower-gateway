@@ -32,15 +32,19 @@ static struct {
     bool started; /* shortcut: not safe if two tasks call init at once; main does it in order */
     StreamBufferHandle_t buf; /* one writer (the link's RX task), one reader (to_modem): no lock needed */
     StaticSemaphore_t lock_buf;
-    SemaphoreHandle_t lock; /* reading the free space and telling it is one step, so the updates keep their order */
+    SemaphoreHandle_t lock; /* guards `dropped`; reading and telling the free space is one step, in order */
     uint32_t dropped;
 } s;
 
-static void report_free(void)
+/* Adds `lost` to the dropped bytes and tells the free space; returns the dropped bytes so far. */
+static uint32_t report_free(size_t lost)
 {
     xSemaphoreTake(s.lock, portMAX_DELAY);
+    s.dropped += lost;
+    uint32_t dropped = s.dropped;
     flow_control_update(xStreamBufferSpacesAvailable(s.buf)); /* a failed send is decided again at the next update */
     xSemaphoreGive(s.lock);
+    return dropped;
 }
 
 /* Runs in the link's RX task: copy and return. */
@@ -48,8 +52,7 @@ static void on_modem_bytes(const uint8_t *data, size_t len, void *ctx)
 {
     (void)ctx;
     size_t n = xStreamBufferSend(s.buf, data, len, 0);
-    s.dropped += len - n; /* only when the autopilot sent more than 1024 bytes after PAUSE (§14.4) */
-    report_free();
+    report_free(len - n); /* bytes lost only when the autopilot sent more than 1024 bytes after PAUSE (§14.4) */
 }
 
 static void to_modem_task(void *arg)
@@ -61,11 +64,10 @@ static void to_modem_task(void *arg)
     for (;;) {
         esp_task_wdt_reset();
         size_t n = xStreamBufferReceive(s.buf, chunk, sizeof chunk, pdMS_TO_TICKS(WDT_PERIOD_MS));
+        uint32_t dropped = report_free(0);
         if (n > 0) {
-            report_free();
             modem_data_driver_tx_write(chunk, n); /* waits for space in the UART's TX ring, about 180 ms at most */
         }
-        uint32_t dropped = s.dropped;
         if (dropped != logged) {
             ESP_LOGW(TAG, "%u byte(s) from the autopilot lost: the buffer was full", (unsigned)(dropped - logged));
             logged = dropped;
