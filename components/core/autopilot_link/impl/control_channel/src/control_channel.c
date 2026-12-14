@@ -1,7 +1,6 @@
 /*
  * The control channel of the bridge link: the four api headers of the autopilot link that carry control messages
- *, over framing.h and the pure control_message codec. F-REQ-002, F-REQ-003, F-REQ-004, F-REQ-005,
- * F-REQ-007, F-REQ-008, F-REQ-010.
+ *, over framing.h and the pure control_message codec.
  */
 #include <string.h>
 #include "esp_err.h"
@@ -39,7 +38,7 @@ static void on_control_frame(const uint8_t *payload, size_t len, void *ctx)
     (void)ctx;
     control_msg_t m;
     if (!control_message_decode(payload, len, &m)) {
-        return; /* F-REQ-008 */
+        return;
     }
     xSemaphoreTake(s.lock, portMAX_DELAY);
     autopilot_link_modem_handlers_t modem = s.modem;

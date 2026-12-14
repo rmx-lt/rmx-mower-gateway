@@ -1,4 +1,4 @@
-/* led_driver.h: the user LED on GPIO 12 (F-REQ-005). */
+/* led_driver.h: the user LED on GPIO 12. */
 #include <stdbool.h>
 #include "driver/gpio.h"
 #include "led_driver.h"

@@ -3,7 +3,7 @@
  * It checks the safe state at start, the LED, the modem pins, STATUS, the modem UART and the framing on UART2.
  * UART2 runs in the UART's internal loopback (TX into RX), so no second serial port is needed: what the gateway
  * sends as frames comes back through its own RX task. The real wire to the autopilot is tested in #140.
- * It prints only counts and verdicts, never modem bytes (NF-REQ-004). Output: "board_test: PASS" or "FAIL".
+ * It prints only counts and verdicts, never modem bytes. Output: "board_test: PASS" or "FAIL".
  */
 #include <stdio.h>
 #include <string.h>

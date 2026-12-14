@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include "esp_err.h"
 
-/* LED commands (wiki Mower-Protocol §14.3). F-REQ-005. */
+/* LED commands (wiki Mower-Protocol §14.3). */
 
 /** Handles LED_SET. Runs in the link's RX task: return quickly, never block. */
 typedef void (*autopilot_link_led_handler_t)(bool on, void *ctx);

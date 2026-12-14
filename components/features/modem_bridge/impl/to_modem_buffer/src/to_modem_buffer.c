@@ -1,7 +1,7 @@
 /*
  * modem_bridge.h: the to-modem path. The modem channel puts the bytes from the autopilot in a stream buffer;
  * the task to_modem writes them to UART1. The flow control hears the free space after each change. The
- * bytes go through unchanged and are never logged (NF-REQ-004). F-REQ-001, F-REQ-002, NF-REQ-002, NF-REQ-003.
+ * bytes go through unchanged and are never logged.
  */
 #include <stdbool.h>
 #include "esp_err.h"

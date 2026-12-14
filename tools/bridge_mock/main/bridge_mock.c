@@ -3,7 +3,7 @@
  * components in the order of main/main.c; only `framing` is a fake (components/framing). The task autopilot_mock then
  * plays the autopilot: it hands control and modem payloads to the receivers the components registered, and reads
  * every frame they pass to framing_write. The modem on UART1 is real.
- * It logs no modem byte, except the Model and Revision lines of ATI (never IMEI, ICCID or IMSI, NF-REQ-004).
+ * It logs no modem byte, except the Model and Revision lines of ATI (never IMEI, ICCID or IMSI).
  * Output: "bridge_mock: PASS (0 failed)" or "FAIL". A to_modem drop shows as its own warning "byte(s) from the
  * autopilot lost" in the log.
  */
@@ -115,7 +115,7 @@ static void expect_status(const char *name, int levels, uint8_t mask, uint8_t wa
 }
 
 /* Wait until STATUS shows the modem on (or off). Asks with STATUS_GET once a second, as the autopilot does; a change
- * of the input also sends STATUS by itself (F-REQ-004). */
+ * of the input also sends STATUS by itself. */
 static bool wait_modem(bool on, uint32_t timeout_ms)
 {
     int64_t start = now_ms();
@@ -227,7 +227,7 @@ static void check_pins(void)
 
 /* One PWRKEY_PULSE of `ms`, measured at the pad. During it, a PIN_SET PWRKEY low and a second PWRKEY_PULSE are sent
  * and must be dropped: the pad stays high for the full time and no second pulse follows. During the pulse, only a
- * STATUS for a change of the STATUS input may come (F-REQ-004): the modem can start while PWRKEY is still high. */
+ * STATUS for a change of the STATUS input may come: the modem can start while PWRKEY is still high. */
 static void check_pulse(uint16_t ms, bool send_during, bool modem_on)
 {
     fake_frame_t stale;

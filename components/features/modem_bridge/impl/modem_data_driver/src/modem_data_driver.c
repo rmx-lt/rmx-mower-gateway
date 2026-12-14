@@ -1,6 +1,6 @@
 /*
- * modem_data_driver*.h: the modem's data link on UART1 (F-REQ-001). The bytes are passed unchanged and never logged
- * (NF-REQ-004): nothing in this file prints, counts or looks at a byte.
+ * modem_data_driver*.h: the modem's data link on UART1. The bytes are passed unchanged and never logged:
+ * nothing in this file prints, counts or looks at a byte.
  */
 #include <stdbool.h>
 #include "driver/uart.h"
@@ -14,7 +14,7 @@
 #define MODEM_RX_GPIO 26
 #define MODEM_BAUD 115200
 /* The modem sends about 11.5 KB/s and cannot be paused. The to-autopilot task empties this ring at 92 KB/s, so a few
- * KB hold it through a late task (NF-REQ-002). */
+ * KB hold it through a late task. */
 #define RX_RING_BYTES 4096
 #define TX_RING_BYTES 2048
 
@@ -58,7 +58,7 @@ esp_err_t modem_data_driver_rx_read(uint8_t *buf, size_t cap, size_t *len, uint3
         return ESP_ERR_INVALID_STATE;
     }
     /* uart_read_bytes waits for all the bytes it is asked for, so wait for the first one and then take only what
-     * is already there: a byte then waits no longer than the task needs to wake (NF-REQ-003). */
+     * is already there: a byte then waits no longer than the task needs to wake. */
     int n = uart_read_bytes(MODEM_UART, buf, 1, pdMS_TO_TICKS(timeout_ms));
     if (n < 0) {
         return ESP_FAIL;

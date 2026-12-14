@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "esp_err.h"
 
-/* Modem bytes to the autopilot on the modem channel (wiki Mower-Protocol §14.2). F-REQ-001, F-REQ-007. */
+/* Modem bytes to the autopilot on the modem channel (wiki Mower-Protocol §14.2). */
 
 /** Open the bridge link and the modem channel. Safe to call twice. */
 esp_err_t autopilot_link_data_out_init(void);
