@@ -22,7 +22,6 @@
 #include "modem_data_driver_rx.h"
 #include "modem_data_driver_tx.h"
 #include "modem_operation_driver.h"
-#include "tasks_config.h"
 
 static const char *TAG = "board_test";
 static int s_fail;
@@ -145,8 +144,7 @@ static void burst_task(void *arg)
 static void test_link_loopback(void)
 {
     const autopilot_link_tasks_t link = {
-        .rx_priority = TASK_FRAMING_RX_PRIORITY, .rx_stack = TASK_FRAMING_RX_STACK,
-        .tx_priority = TASK_FRAMING_TX_PRIORITY, .tx_stack = TASK_FRAMING_TX_STACK};
+        .rx_priority = 12, .rx_stack = 3072, .tx_priority = 12, .tx_stack = 3072}; /* this test's own numbers */
     check("autopilot_link_init twice", autopilot_link_init(&link) == ESP_OK && autopilot_link_init(&link) == ESP_OK);
     check("autopilot_link_data_in_init", autopilot_link_data_in_init() == ESP_OK);
     check("autopilot_link_data_out_init", autopilot_link_data_out_init() == ESP_OK);
