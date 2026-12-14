@@ -73,7 +73,7 @@ while time.time() - t < 60:
 
 PlatformIO is the main tool for building and flashing the gateway firmware (`main/` and the components; owner's decision 2026-11-14). `idf.py` is a fallback for the same firmware (it writes `sdkconfig`, PlatformIO writes `sdkconfig.gateway`: two separate configs)
 and the only build for `tools/ppp_smoke` and `tools/at_bridge`. Both builds read `sdkconfig.defaults` and `partitions.csv`.
-The CI workflow `build.yml` runs `pio run -e gateway` on every PR and on each push to `development` (since rmx-mower-gateway#138). It caches `~/.platformio`. The other CI jobs: `host-tests` (`pio test -e native`), `esp-architecture` (brief, manifest, records, diagrams and `check_architecture.py`) and `wiki-check`. The jobs `build`, `host-tests` and `esp-architecture` do not run `tools/board_test` or `tools/bridge_mock`: they need the board.
+The CI workflow `build.yml` runs `pio run -e gateway` on every PR and on each push to `development` (since rmx-mower-gateway#138). It caches `~/.platformio`. The other CI jobs: `host-tests` (`pio test -e native`), `espstack` (brief, manifest, records, diagrams, hub links and `check_architecture.py`) and `wiki-check`. The jobs `build`, `host-tests` and `espstack` do not run `tools/board_test` or `tools/bridge_mock`: they need the board.
 
 ```powershell
 ~\.platformio\penv\Scripts\pio.exe run -e gateway            # build (first build ~13 min, downloads ~1.5-2 GB)
@@ -96,7 +96,7 @@ Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml
 
 ## Board test
 
-`tools/board_test` builds the repo's components with the esp-architecture glob and no `main/` (`idf.py` only: `cd tools\board_test; idf.py set-target esp32; idf.py build; idf.py -p COM6 -b 921600 flash`). It prints `board_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). Verified on the board 2026-12-07 (rmx-mower-gateway#137):
+`tools/board_test` builds the repo's components with the espstack glob and no `main/` (`idf.py` only: `cd tools\board_test; idf.py set-target esp32; idf.py build; idf.py -p COM6 -b 921600 flash`). It prints `board_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). Verified on the board 2026-12-07 (rmx-mower-gateway#137):
 
 - Safe state at start: PWRKEY low, FLIGHT high, DTR low. STATUS (GPIO34) reads high while the modem is on, and the modem stays on across an ESP32 reset (the auto-reset of the serial port).
 - If STATUS is low at start, the test pulses PWRKEY 500 ms once and waits for STATUS. The gateway firmware never does this.

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.17/plugin/schema/component.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/espstack/development/plugin/schema/component.schema.json
 version: 1
 id: modem_data_driver
 subsystem: modem_data
@@ -12,4 +12,3 @@ interfaces:
   - {header: modem_data_driver_tx.h, includes: [modem_data_driver.h]}
 idf_requires: [esp_driver_uart, freertos]
 requirements: [F-REQ-001, NF-REQ-002, NF-REQ-004]
-decisions: [DEC-004]

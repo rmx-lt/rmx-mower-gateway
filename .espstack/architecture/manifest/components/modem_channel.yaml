@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.17/plugin/schema/component.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/espstack/development/plugin/schema/component.schema.json
 version: 1
 id: modem_channel
 subsystem: channels
@@ -9,4 +9,3 @@ description: >-
 uses: [framing.h]
 idf_requires: [freertos]
 requirements: [F-REQ-001, F-REQ-007]
-decisions: [DEC-003, DEC-009]

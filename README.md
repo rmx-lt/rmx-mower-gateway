@@ -15,7 +15,7 @@ keeps the earlier full gateway (LTE, MQTT, OTA) as an example only.
   [knowledge index](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge) (board, modem,
   ESP-IDF, PPP). The bridge link is in
   [Mower-Protocol §14](https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Protocol#14-bridge-link-uart).
-  The design is in `.esp-architecture/`. The pages live in this repo's `wiki/` folder. Rules:
+  The design is in `.espstack/architecture/`. The pages live in this repo's `wiki/` folder. Rules:
   [Wiki-Policy](https://github.com/rmx-lt/blade-of-grass/blob/development/wiki/Wiki-Policy.md).
 - **Work:** issues on the [Blade of Grass project](https://github.com/orgs/rmx-lt/projects/1).
 
@@ -33,7 +33,7 @@ python -I -u tools\serial_log.py COM6 120
 ## Layout
 
 ```
-.esp-architecture/  brief (requirements), manifest, diagrams, design decisions
+.espstack/architecture/  brief (requirements), manifest, diagrams, design decisions
 main/               app_main: starts the controllers, then sends STARTED
 components/
   features/         modem_bridge, modem_control, led (each: <feature>_api/ and impl/<component>/)
@@ -42,7 +42,7 @@ test/               host tests (Unity) of the pure logic: frame codec, control m
 tools/              board_test (drivers and UART2 loopback on the board), bridge_mock (gateway with a fake
                     autopilot on the board), at_bridge (AT console firmware), at_session.py (AT script),
                     ppp_smoke (PPP test), serial_log.py (read the log)
-.github/workflows/  build (pio run -e gateway), host-tests (pio test -e native), esp-architecture, wiki-check
+.github/workflows/  build (pio run -e gateway), host-tests (pio test -e native), espstack, wiki-check
 ```
 
 ## License
