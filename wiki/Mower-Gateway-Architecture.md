@@ -45,7 +45,7 @@ The code is grouped in three features and one core group (`manifest/features.yam
 
 ## 4. Architecture check in CI
 
-The workflow `.github/workflows/espstack.yml` calls the reusable espstack workflow (`jRmx0/espstack/.github/workflows/espstack.yml@development`) on every PR, so it always runs the newest checks. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
+The workflow `.github/workflows/espstack.yml` calls the reusable espstack workflow (`jRmx0/plugins/.github/workflows/espstack.yml@development`, from the plugins repo where espstack lives in `plugins/espstack/`) on every PR, so it always runs the newest checks. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
 
 ## 5. Bridge link
 

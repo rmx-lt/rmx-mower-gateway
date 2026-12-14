@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/espstack/development/plugin/schema/features.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/plugins/development/plugins/espstack/schema/features.schema.json
 # Features and core groups. Other entries and main include only the api headers; a component interface is used
 # only inside its own entry.
 version: 1
