@@ -1,4 +1,4 @@
-/* app_main: the start order is modem_control, the bridge link, led, modem_bridge, then STARTED. The task watchdog
+/* app_main: the start order is the bridge link, modem_control, modem_bridge, led, then STARTED. The task watchdog
  * comes from the configuration, the task numbers from tasks_config.h. */
 
 #include "autopilot_link.h"
@@ -21,11 +21,11 @@ void app_main(void)
         .to_autopilot_priority = TASK_TO_AUTOPILOT_PRIORITY, .to_autopilot_stack = TASK_TO_AUTOPILOT_STACK};
 
     /* A failed start aborts and restarts the gateway; the pins come back to the safe state and PWRKEY is never pulsed. */
-    /* first: the modem pins in the safe state */
-    ESP_ERROR_CHECK(modem_control_init(TASK_MODEM_CONTROL_PRIORITY, TASK_MODEM_CONTROL_STACK));
-    ESP_ERROR_CHECK(autopilot_link_init(&link)); /* before the features that send */
-    ESP_ERROR_CHECK(led_init());
+    /* The task owners first, the link before any task that sends: */
+    ESP_ERROR_CHECK(autopilot_link_init(&link));
+    ESP_ERROR_CHECK(modem_control_init(TASK_MODEM_CONTROL_PRIORITY, TASK_MODEM_CONTROL_STACK)); /* the safe pins */
     ESP_ERROR_CHECK(modem_bridge_init(&bridge));
+    ESP_ERROR_CHECK(led_init());
     ESP_ERROR_CHECK(modem_control_send_started());
     ESP_LOGI(TAG, "started");
 }
