@@ -1,8 +1,3 @@
-/*
- * framing.h and autopilot_link.h: the frames on UART2 (wiki Mower-Protocol §14.1), over the pure codec in frame_codec.c.
- * Two tasks: framing_rx checks the frames and calls the receiver of their channel, framing_tx sends the frames,
- * control frames before modem frames. Both are on the task watchdog.
- */
 #include <stdbool.h>
 #include <string.h>
 #include "driver/uart.h"
@@ -15,7 +10,6 @@
 #include "frame_codec.h"
 #include "framing.h"
 
-/* The pure codec has no ESP-IDF header, so it repeats these values: the build fails if the copies drift. */
 _Static_assert(FRAME_CHANNEL_MODEM == FRAMING_CHANNEL_MODEM && FRAME_CHANNEL_CONTROL == FRAMING_CHANNEL_CONTROL &&
                    FRAME_PAYLOAD_MAX == FRAMING_PAYLOAD_MAX,
                "frame_codec.h and framing.h differ");
@@ -26,12 +20,11 @@ _Static_assert(FRAME_CHANNEL_MODEM == FRAMING_CHANNEL_MODEM && FRAME_CHANNEL_CON
 #define BRIDGE_BAUD 921600
 
 
-/* The autopilot sends at up to 92 KB/s; the ring gives framing_rx 44 ms to run, the UART's FIFO alone only 1.4 ms. */
 #define RX_RING_BYTES 4096
 #define TX_RING_BYTES 1024
-#define QUEUE_FRAMES 8      /* per channel; a frame of modem bytes leaves in 2.8 ms, so 8 are 22 ms of link */
-#define WDT_PERIOD_MS 500   /* a task wakes at least this often to feed the watchdog */
-#define LOG_PERIOD_MS 1000  /* bad frames are counted always and logged at most this often */
+#define QUEUE_FRAMES 8
+#define WDT_PERIOD_MS 500
+#define LOG_PERIOD_MS 1000
 
 static const char *TAG = "framing";
 
@@ -43,11 +36,11 @@ typedef struct {
 enum { Q_CONTROL, Q_MODEM, Q_COUNT };
 
 static struct {
-    bool opened; /* shortcut: not safe if two tasks open at once; main opens in order */
+    bool opened;
     QueueHandle_t queue[Q_COUNT];
     TaskHandle_t tx_task;
     frame_deframer_t deframer;
-    framing_receiver_t receiver[3]; /* by channel value; 0 is unused */
+    framing_receiver_t receiver[3];
     void *receiver_ctx[3];
 } s;
 
@@ -58,8 +51,7 @@ static bool channel_ok(framing_channel_t channel)
     return channel == FRAMING_CHANNEL_MODEM || channel == FRAMING_CHANNEL_CONTROL;
 }
 
-/* Wait up to `timeout_ms` for a first byte, then take what the UART already holds: uart_read_bytes would wait for
- * all it is asked for, and a byte would wait for its neighbours. */
+/* uart_read_bytes waits for all the bytes it is asked for: read one, then only what is buffered. */
 static size_t read_available(uint8_t *buf, size_t cap, uint32_t timeout_ms)
 {
     if (uart_read_bytes(BRIDGE_UART, buf, 1, pdMS_TO_TICKS(timeout_ms)) != 1) {
@@ -84,7 +76,7 @@ static void dispatch(const frame_t *f)
     portEXIT_CRITICAL(&s_receiver_lock);
     if (r != NULL) {
         r(f->payload, f->len, ctx);
-    } /* else dropped: no receiver */
+    }
 }
 
 static void framing_rx_task(void *arg)
@@ -102,7 +94,7 @@ static void framing_rx_task(void *arg)
             if (r == FRAME_OK) {
                 dispatch(&f);
             } else if (r != FRAME_PENDING && r != FRAME_EMPTY) {
-                dropped++; /* the frame is gone, the next one starts at the next 0x00 */
+                dropped++;
             }
         }
         uint32_t now = xTaskGetTickCount() * portTICK_PERIOD_MS;
@@ -121,7 +113,6 @@ static void framing_tx_task(void *arg)
     for (;;) {
         esp_task_wdt_reset();
         tx_item_t item;
-        /* The control queue is looked at first after every frame, so a PAUSE waits for one frame at most. */
         uint8_t channel = FRAME_CHANNEL_CONTROL;
         if (xQueueReceive(s.queue[Q_CONTROL], &item, 0) != pdTRUE) {
             channel = FRAME_CHANNEL_MODEM;
@@ -185,7 +176,6 @@ esp_err_t autopilot_link_init(const autopilot_link_tasks_t *tasks)
     }
     if (xTaskCreate(framing_tx_task, "framing_tx", tasks->tx_stack, NULL, tasks->tx_priority, &s.tx_task) != pdPASS ||
         xTaskCreate(framing_rx_task, "framing_rx", tasks->rx_stack, NULL, tasks->rx_priority, NULL) != pdPASS) {
-        /* shortcut: a failed start leaves its tasks and queues behind, and gives up: no close, no recovery owner yet */
         return ESP_ERR_NO_MEM;
     }
     s.opened = true;

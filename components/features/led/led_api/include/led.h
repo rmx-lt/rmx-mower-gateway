@@ -2,7 +2,5 @@
 
 #include "esp_err.h"
 
-/* The user LED, set by the autopilot. */
-
-/** Turn the LED off, then take LED_SET from the link and report the LED in STATUS. Safe to call twice. */
+/** Safe to call twice. */
 esp_err_t led_init(void);

@@ -1,4 +1,3 @@
-/* modem_operation_driver.h: PWRKEY (4), FLIGHT (25), DTR (32) out, STATUS (34) in. */
 #include <stdbool.h>
 #include "driver/gpio.h"
 #include "modem_operation_driver.h"
@@ -8,7 +7,7 @@
 #define DTR_GPIO GPIO_NUM_32
 #define STATUS_GPIO GPIO_NUM_34
 
-static bool s_opened; /* shortcut: not safe if two tasks open at once; main opens in order */
+static bool s_opened;
 
 static gpio_num_t pin_gpio(modem_operation_driver_pin_t pin)
 {
@@ -20,8 +19,7 @@ static gpio_num_t pin_gpio(modem_operation_driver_pin_t pin)
     }
 }
 
-/* The output level is set before the pad becomes an output, so no pin glitches. The pad stays an input too, so
- * read can show the level the pad really has. */
+/* ESP32 pad: level before output so it never glitches; INPUT_OUTPUT so gpio_get_level reads the pad. */
 static esp_err_t open_output(gpio_num_t gpio, int level)
 {
     esp_err_t err = gpio_set_level(gpio, level);
@@ -37,7 +35,7 @@ esp_err_t modem_operation_driver_open(void)
     if (s_opened) {
         return ESP_OK;
     }
-    esp_err_t err = open_output(PWRKEY_GPIO, 0); /* never pulsed here: a pulse toggles the modem's power */
+    esp_err_t err = open_output(PWRKEY_GPIO, 0);
     if (err == ESP_OK) {
         err = open_output(FLIGHT_GPIO, 1);
     }

@@ -1,9 +1,7 @@
 /*
- * Board test of the drivers and the bridge link (rmx-mower-gateway#137). It runs on the T-SIM7600 with the modem on.
- * It checks the safe state at start, the LED, the modem pins, STATUS, the modem UART and the framing on UART2.
- * UART2 runs in the UART's internal loopback (TX into RX), so no second serial port is needed: what the gateway
- * sends as frames comes back through its own RX task. The real wire to the autopilot is tested in #140.
- * It prints only counts and verdicts, never modem bytes. Output: "board_test: PASS" or "FAIL".
+ * Board test on the T-SIM7600 with the modem on: the safe state at start, the LED, the modem pins, STATUS, the modem
+ * UART and the framing on UART2 in internal loopback.
+ * Prints only counts and verdicts, never modem bytes. Output: "board_test: PASS" or "FAIL".
  */
 #include <stdio.h>
 #include <string.h>
@@ -34,7 +32,6 @@ static void check(const char *name, bool ok)
     }
 }
 
-/* What the framing RX task delivers, in one task, so no lock: the modem bytes and the order of the frames. */
 static uint8_t s_in[2048];
 static size_t s_in_len;
 static int s_seq, s_control_pos = -1, s_modem_frames;
@@ -79,7 +76,6 @@ static void test_pins(void)
     ESP_LOGI(TAG, "safe state at start: STATUS=%d PWRKEY=%d FLIGHT=%d DTR=%d", l.status, l.pwrkey, l.flight, l.dtr);
     check("safe state: PWRKEY low, FLIGHT high, DTR low", !l.pwrkey && l.flight && !l.dtr);
     if (!l.status) {
-        /* Only this test does it, once, when the modem is off (the gateway firmware never pulses PWRKEY by itself). */
         ESP_LOGW(TAG, "modem is off: PWRKEY high for 500 ms to power it on, then wait for STATUS");
         modem_operation_driver_write(MODEM_OPERATION_DRIVER_PIN_PWRKEY, true);
         vTaskDelay(pdMS_TO_TICKS(500));
@@ -88,14 +84,15 @@ static void test_pins(void)
             vTaskDelay(pdMS_TO_TICKS(500));
             modem_operation_driver_read(&l);
         }
-        vTaskDelay(pdMS_TO_TICKS(15000)); /* the modem boots in 10 to 15 s */
+        vTaskDelay(pdMS_TO_TICKS(15000));
     } else {
         ESP_LOGI(TAG, "the modem was on at the reset and stayed on");
     }
     check("STATUS high: the modem is on", l.status);
     check("open twice changes no level", modem_operation_driver_open() == ESP_OK && levels_are(0, 1, 0));
 
-    /* Each pulse is far shorter than the 500 ms that toggles the modem, and STATUS must stay high after it. */
+    /* A short PWRKEY pulse leaves a running SIM7600 on:
+     * https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07 */
     modem_operation_driver_write(MODEM_OPERATION_DRIVER_PIN_PWRKEY, true);
     check("PWRKEY write high", levels_are(1, 1, 0));
     vTaskDelay(pdMS_TO_TICKS(20));
@@ -124,15 +121,13 @@ static void test_led(void)
     check("led_driver_write on and off", true);
 }
 
-/* Runs above the priority of the framing tasks (12), so the frames are queued before framing_tx takes the CPU on
- * the other core for long: the UART ring holds 4 frames, then framing_tx waits for the wire. */
 static volatile bool s_burst_done;
 static void burst_task(void *arg)
 {
     (void)arg;
     uint8_t modem[FRAMING_PAYLOAD_MAX];
     memset(modem, 0x5A, sizeof modem);
-    const uint8_t control[2] = {0x07, 0x00}; /* a message of the control channel; the test receiver ignores it */
+    const uint8_t control[2] = {0x07, 0x00};
     for (int i = 0; i < 8; i++) {
         framing_write(FRAMING_CHANNEL_MODEM, modem, sizeof modem, 0);
     }
@@ -144,7 +139,7 @@ static void burst_task(void *arg)
 static void test_link_loopback(void)
 {
     const autopilot_link_tasks_t link = {
-        .rx_priority = 12, .rx_stack = 3072, .tx_priority = 12, .tx_stack = 3072}; /* this test's own numbers */
+        .rx_priority = 12, .rx_stack = 3072, .tx_priority = 12, .tx_stack = 3072};
     check("autopilot_link_init twice", autopilot_link_init(&link) == ESP_OK && autopilot_link_init(&link) == ESP_OK);
     check("autopilot_link_data_in_init", autopilot_link_data_in_init() == ESP_OK);
     check("autopilot_link_data_out_init", autopilot_link_data_out_init() == ESP_OK);
@@ -158,7 +153,6 @@ static void test_link_loopback(void)
           esp_task_wdt_status(xTaskGetHandle("framing_rx")) == ESP_OK &&
           esp_task_wdt_status(xTaskGetHandle("framing_tx")) == ESP_OK);
 
-    /* 600 bytes: split into 251 + 251 + 98 and back, in order. */
     uint8_t pattern[600], sent_copy[600];
     for (size_t i = 0; i < sizeof pattern; i++) {
         pattern[i] = (uint8_t)(i * 7 + 3);
@@ -173,7 +167,6 @@ static void test_link_loopback(void)
     check("data_out_send with a null pointer refused",
           autopilot_link_data_out_send(NULL, 1, 0, &sent) == ESP_ERR_INVALID_ARG);
 
-    /* Control before modem: 8 modem frames, then a control frame, all queued within microseconds. */
     s_seq = 0;
     s_control_pos = -1;
     s_modem_frames = 0;
@@ -191,9 +184,9 @@ static void test_modem_to_link(void)
     uint8_t scratch[256];
     size_t n;
     while (modem_data_driver_rx_read(scratch, sizeof scratch, &n, 50) == ESP_OK) {
-    } /* drop what is waiting from before */
+    }
 
-    static uint8_t fwd[1024]; /* what was passed on to the link, to compare with what came back */
+    static uint8_t fwd[1024];
     size_t fwd_len = 0, sent_total = 0;
     int ok_replies = 0, rounds = 3;
     s_in_len = 0;
