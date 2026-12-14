@@ -1,6 +1,6 @@
 # Mower-Gateway-Architecture
 
-The structure of the gateway firmware, the modem bridge. The source of truth is [`.esp-architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.esp-architecture) in this repo. This page is a short guide to it. All 12 components and `main/` have code (rmx-mower-gateway#137 and #138). The status and what is verified are in [Mower-Gateway](Mower-Gateway) §1. The structure of the earlier full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
+The structure of the gateway firmware, the modem bridge. The source of truth is [`.espstack/architecture/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/.espstack/architecture) in this repo. This page is a short guide to it. All 12 components and `main/` have code (rmx-mower-gateway#137 and #138). The status and what is verified are in [Mower-Gateway](Mower-Gateway) §1. The structure of the earlier full gateway is at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Architecture.md).
 
 ## 1. Files
 
@@ -14,7 +14,7 @@ The structure of the gateway firmware, the modem bridge. The source of truth is 
 | `diagrams/` | The diagrams generated from the manifest. They match the drafts |
 | `design-decisions/` | DEC-001 to DEC-010 |
 
-The esp-architecture tools (plugin v0.1.17) check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py`, `compare_diagrams.py` and `check_architecture.py`. An ID is the name in snake_case, for example the component `modem_controller`.
+The espstack tools check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py`, `hub_links.py` and `check_architecture.py`. An ID is the name in snake_case, for example the component `modem_controller`.
 
 ## 2. Layers and parts
 
@@ -41,12 +41,12 @@ The code is grouped in three features and one core group (`manifest/features.yam
 - The api headers of an entry are in the header-only component `components/<features|core>/<entry>/<entry>_api/include/`. Other entries and `main/` include only those. Each api header has a `<header>_init` that is safe to call twice.
 - The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte (DEC-009).
 - `main/` holds only `app_main`. It calls `modem_control_init`, `led_init`, `modem_bridge_init`, then `modem_control_send_started` (DEC-010).
-- The top-level `CMakeLists.txt` finds the folders with the esp-architecture glob and builds only what `main/` requires (`MINIMAL_BUILD`). Each component has a `CMakeLists.txt` whose `REQUIRES` the check compares with the manifest (`idf_requires`, the api components it uses, the components whose interface it uses).
+- The top-level `CMakeLists.txt` finds the folders with the espstack glob and builds only what `main/` requires (`MINIMAL_BUILD`). Each component has a `CMakeLists.txt` whose `REQUIRES` the check compares with the manifest (`idf_requires`, the api components it uses, the components whose interface it uses).
 - The frame codec, the control messages and the flow-control thresholds are in files with no ESP-IDF header, for host tests (DEC-008, NF-REQ-005).
 
 ## 4. Architecture check in CI
 
-The workflow `.github/workflows/esp-architecture.yml` runs the esp-architecture v0.1.17 checks on every PR. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
+The workflow `.github/workflows/espstack.yml` calls the reusable espstack workflow (`jRmx0/espstack/.github/workflows/espstack.yml@development`) on every PR, so it always runs the newest checks. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
 
 ## 5. Bridge link
 

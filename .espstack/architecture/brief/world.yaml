@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=file:///C:/Users/justa/.claude/plugins/cache/esp-architecture/esp-architecture/0.1.2/schema/world.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/espstack/development/plugin/schema/world.schema.json
 version: 1
 
 system:

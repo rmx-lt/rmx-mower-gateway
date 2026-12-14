@@ -6,7 +6,7 @@ Hardware facts true in any project (the T-SIM7600 board, the SIM7600 modem) live
 
 The gateway is the modem bridge ([Mower-Gateway](Mower-Gateway)), built and tested on the board. The earlier full gateway (LTE, MQTT, OTA, identity on this ESP32) and its pages `Mower-Gateway-Plan` and `Mower-Gateway-Server-Contract` are at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final/wiki).
 
-**What the firmware must do** is in [`.esp-architecture/brief/requirements.md`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/.esp-architecture/brief/requirements.md) (`F-REQ-nnn` functional, `NF-REQ-nnn` non-functional). It is the source of truth: these pages describe how the requirements are met and cite their IDs; a new feature starts with its requirement there.
+**What the firmware must do** is in [`.espstack/architecture/brief/requirements.md`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/.espstack/architecture/brief/requirements.md) (`F-REQ-nnn` functional, `NF-REQ-nnn` non-functional). It is the source of truth: these pages describe how the requirements are met and cite their IDs; a new feature starts with its requirement there.
 
 | # | Page | Read it when you need… |
 |---|---|---|
@@ -14,7 +14,7 @@ The gateway is the modem bridge ([Mower-Gateway](Mower-Gateway)), built and test
 | 02 | [Mower-Gateway-SIM7600](Mower-Gateway-SIM7600) | modem firmware, power sequence, registration, AT commands, modem-internal TLS/MQTT (verified; no fallback), modem sleep and power saving |
 | 03 | [Mower-Gateway-ESP-IDF-Environment](Mower-Gateway-ESP-IDF-Environment) | toolchain paths, build/flash commands, `sdkconfig.defaults` and partitions of the bridge |
 | 04 | [Mower-Gateway-PPP](Mower-Gateway-PPP) | esp_modem + PPP (now on the autopilot): correct DTE config, startup sequence, pause-PPP vs CMUX (bench), robustness |
-| 05 | [Mower-Gateway-Architecture](Mower-Gateway-Architecture) | the firmware structure: a guide to `.esp-architecture/` |
+| 05 | [Mower-Gateway-Architecture](Mower-Gateway-Architecture) | the firmware structure: a guide to `.espstack/architecture/` |
 | — | [Mower-Gateway-Sources](Mower-Gateway-Sources) | where every fact came from (local repos, PDFs, web) |
 | — | [Mower-Gateway-Tools](Mower-Gateway-Tools) | build, flash and host tests of the bridge; board test, bridge mock, AT bridge, AT script, PPP smoke test |
 

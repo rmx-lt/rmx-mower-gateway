@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/esp-architecture/v0.1.17/plugin/schema/component.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/espstack/development/plugin/schema/component.schema.json
 version: 1
 id: to_modem_buffer
 subsystem: modem_bridge
@@ -10,4 +10,3 @@ description: >-
 uses: [autopilot_link_data_in.h, modem_data_driver_tx.h, flow_control.h, to_autopilot_buffer.h]
 idf_requires: [freertos, esp_system]
 requirements: [F-REQ-001, F-REQ-002, NF-REQ-002, NF-REQ-003]
-decisions: [DEC-001, DEC-009]

@@ -5,7 +5,7 @@ Project-wide agent rules live in the meta repo's [CLAUDE.md](https://github.com/
 Goal: ESP-IDF firmware on a LilyGo T-SIM7600 (ESP32 + SIM7600G-H) that is a thin modem bridge. It copies the
 modem bytes unchanged between the SIM7600 and the autopilot (ESP32-P4), and sets the modem pins and the LED for the
 autopilot, over one UART with two channels (wiki Mower-Protocol §14). It holds no secrets and has no LTE, MQTT, TLS,
-NTRIP or OTA logic: the autopilot (`rmx-mower-autopilot`) runs all of that. The design is `.esp-architecture/`
+NTRIP or OTA logic: the autopilot (`rmx-mower-autopilot`) runs all of that. The design is `.espstack/architecture/`
 (brief, manifest, decisions DEC-nnn). The firmware is built: 12 components (`components/features/`,
 `components/core/`) and `main/`, with host tests in `test/` and board tools in `tools/` (`board_test`, `bridge_mock`).
 CI runs the build, the host tests and the architecture check. The real UART2 wire to the autopilot is not verified yet
@@ -21,7 +21,7 @@ wrong (mark what you verified on hardware and when), per
 Work and open questions are GitHub issues in this repo, on the Blade of Grass project
 (https://github.com/orgs/rmx-lt/projects/1), not notes in markdown files.
 
-**Requirements come first.** `.esp-architecture/brief/requirements.md` is the source of truth for what the firmware must do. A new
+**Requirements come first.** `.espstack/architecture/brief/requirements.md` is the source of truth for what the firmware must do. A new
 feature or behaviour change starts with its requirement there (`F-REQ-nnn` or `NF-REQ-nnn`); its issue, code and
 wiki pages cite the ID. Never make a requirement point at code or a wiki page. Read the existing requirements
 before adding one: update a requirement that already covers the need rather than adding a near-duplicate.
