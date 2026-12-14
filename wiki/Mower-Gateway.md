@@ -14,7 +14,7 @@ The gateway holds no key, certificate or password, and has no MQTT, TLS, NTRIP, 
 
 The firmware is built: all 12 components and `main/` have code on `development` ([rmx-mower-gateway#133](https://github.com/rmx-lt/rmx-mower-gateway/issues/133), under the epic [blade-of-grass#96](https://github.com/rmx-lt/blade-of-grass/issues/96)). CI runs the build, the host tests and the architecture check.
 
-- **Design:** `.espstack/architecture/` in this repo. It holds the brief and requirements (`brief/`), the manifest (`manifest/`), the generated diagrams and the design decisions DEC-001 to DEC-010. See [Mower-Gateway-Architecture](Mower-Gateway-Architecture).
+- **Design:** `.espstack/architecture/` in this repo. It holds the brief and requirements (`brief/`), the manifest (`manifest/`) and the generated diagrams. See [Mower-Gateway-Architecture](Mower-Gateway-Architecture).
 - **Code:** `main/`, `components/features/` and `components/core/`. The host tests are in `test/`. The board tools are `tools/board_test` and `tools/bridge_mock` ([Mower-Gateway-Tools](Mower-Gateway-Tools)).
 - **Verified on the board (COM6, with the real modem), 2026-12-07:**
   - The board test with UART2 in internal loopback: the drivers, the frames and the order of control frames (rmx-mower-gateway#137).

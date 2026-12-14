@@ -8,7 +8,7 @@
 #define DTR_GPIO GPIO_NUM_32
 #define STATUS_GPIO GPIO_NUM_34
 
-static bool s_opened; /* shortcut: not safe if two tasks open at once; main opens in order (DEC-010) */
+static bool s_opened; /* shortcut: not safe if two tasks open at once; main opens in order */
 
 static gpio_num_t pin_gpio(modem_operation_driver_pin_t pin)
 {

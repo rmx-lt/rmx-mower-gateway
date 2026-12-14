@@ -36,7 +36,7 @@ typedef struct {
 } cmd_t;
 
 static struct {
-    bool started; /* shortcut: not safe if two tasks call init at once; main does it in order (DEC-010) */
+    bool started; /* shortcut: not safe if two tasks call init at once; main does it in order */
     QueueHandle_t queue;
     bool status;      /* the STATUS input as last reported */
     bool pulsing;
@@ -145,7 +145,7 @@ esp_err_t modem_control_init(void)
     if (s.started) {
         return ESP_OK;
     }
-    esp_err_t err = modem_operation_driver_open(); /* first: the safe state (F-REQ-011, DEC-010) */
+    esp_err_t err = modem_operation_driver_open(); /* first: the safe state (F-REQ-011) */
     if (err == ESP_OK) {
         err = autopilot_link_modem_init();
     }

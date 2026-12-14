@@ -18,7 +18,7 @@
 #define RX_RING_BYTES 4096
 #define TX_RING_BYTES 2048
 
-static bool s_opened; /* shortcut: not safe if two tasks open at once; main opens in order (DEC-010) */
+static bool s_opened; /* shortcut: not safe if two tasks open at once; main opens in order */
 
 esp_err_t modem_data_driver_open(void)
 {

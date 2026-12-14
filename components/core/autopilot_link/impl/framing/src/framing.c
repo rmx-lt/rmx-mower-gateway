@@ -1,7 +1,7 @@
 /*
- * framing.h: the frames on UART2 (wiki Mower-Protocol §14.1, DEC-003, DEC-007), over the pure codec in frame_codec.c.
+ * framing.h: the frames on UART2 (wiki Mower-Protocol §14.1), over the pure codec in frame_codec.c.
  * Two tasks: framing_rx checks the frames and calls the receiver of their channel, framing_tx sends the frames,
- * control frames before modem frames. Both are on the task watchdog (DEC-006, NF-REQ-001).
+ * control frames before modem frames. Both are on the task watchdog (NF-REQ-001).
  * F-REQ-007, F-REQ-008, NF-REQ-002, NF-REQ-003.
  */
 #include <stdbool.h>
@@ -41,7 +41,7 @@ typedef struct {
 enum { Q_CONTROL, Q_MODEM, Q_COUNT };
 
 static struct {
-    bool opened; /* shortcut: not safe if two tasks open at once; main opens in order (DEC-010) */
+    bool opened; /* shortcut: not safe if two tasks open at once; main opens in order */
     QueueHandle_t queue[Q_COUNT];
     TaskHandle_t tx_task;
     frame_deframer_t deframer;

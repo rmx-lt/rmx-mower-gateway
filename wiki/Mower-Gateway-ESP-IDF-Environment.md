@@ -57,7 +57,7 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 CONFIG_PARTITION_TABLE_CUSTOM=y          # partitions.csv
 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y    # a crash leaves an ELF core dump (see Mower-Gateway-Tools)
-CONFIG_ESP_TASK_WDT_PANIC=y              # a stopped task restarts the gateway (DEC-006, NF-REQ-001)
+CONFIG_ESP_TASK_WDT_PANIC=y              # a stopped task restarts the gateway (NF-REQ-001)
 CONFIG_FREERTOS_HZ=1000                  # 1 ms ticks: short timeouts are not rounded to none (NF-REQ-003)
 ```
 

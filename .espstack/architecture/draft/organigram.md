@@ -65,9 +65,9 @@ flowchart TD
 
 ## Shared boxes
 
-Arrows start and end on components, because each header belongs to one component (DEC-009). `main` starts the three features through their api headers, and the to-modem buffer starts the rest of the modem bridge.
+Arrows start and end on components, because each header belongs to one component. `main` starts the three features through their api headers, and the to-modem buffer starts the rest of the modem bridge.
 
-- `control channel` has three users: the modem controller, the LED controller and the modem bridge (its flow control, DEC-002). It has one TX queue.
+- `control channel` has three users: the modem controller, the LED controller and the modem bridge (its flow control). It has one TX queue.
 - `framing` has two users: the modem channel and the control channel. One TX task sends the frames, control frames before modem bytes.
 - `modem channel` has two users: the to-modem buffer takes the bytes from the autopilot, the to-autopilot buffer sends the bytes to the autopilot. Each uses one direction only.
 - `modem data driver` has two users: the to-autopilot buffer reads UART1, the to-modem buffer writes it. Each uses one direction only; opening it twice does nothing the second time.

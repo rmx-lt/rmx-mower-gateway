@@ -12,7 +12,6 @@ The structure of the gateway firmware, the modem bridge. The source of truth is 
 | `draft/` | The five hand-drawn diagrams |
 | `manifest/` | The architecture as code: `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml` (the tasks) and `components/<id>.yaml` |
 | `diagrams/` | The diagrams generated from the manifest. They match the drafts |
-| `design-decisions/` | DEC-001 to DEC-010 |
 
 The espstack tools check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py`, `hub_links.py` and `check_architecture.py`. An ID is the name in snake_case, for example the component `modem_controller`.
 
@@ -20,11 +19,11 @@ The espstack tools check the files: `validate_brief.py`, `validate_manifest.py`,
 
 | Layer | Parts |
 |---|---|
-| Product functions | The `controller` (DEC-001) with the `modem_bridge` (`to_modem_buffer`, `to_autopilot_buffer`, `flow_control`, DEC-002), the `modem_controller` and the `led_controller` |
-| Drivers | One driver per device (DEC-004): the `modem_data_driver` (UART1), the `modem_operation_driver` (modem pins), the `led_driver`, and the `autopilot_driver` with its `channels` (`modem_channel`, `control_channel`) and `framing` (DEC-003) |
+| Product functions | The `controller` with the `modem_bridge` (`to_modem_buffer`, `to_autopilot_buffer`, `flow_control`), the `modem_controller` and the `led_controller` |
+| Drivers | One driver per device: the `modem_data_driver` (UART1), the `modem_operation_driver` (modem pins), the `led_driver`, and the `autopilot_driver` with its `channels` (`modem_channel`, `control_channel`) and `framing` |
 | Communication | UART1, UART2 and the GPIOs |
 
-There are three layers (DEC-005). The task watchdog of ESP-IDF restarts the gateway when a task stops (DEC-006). The frame format keeps the COBS and CRC-16 of the old `rmx_codec` (at the tag `gateway-full-final`) with a channel byte, in code written new (DEC-007; the host tests `test/test_frame_codec` cover it).
+There are three layers. The task watchdog of ESP-IDF restarts the gateway when a task stops. The frame format keeps the COBS and CRC-16 of the old `rmx_codec` (at the tag `gateway-full-final`) with a channel byte, in code written new (the host tests `test/test_frame_codec` cover it).
 
 ## 3. Code paths and feature apis
 
@@ -39,10 +38,10 @@ The code is grouped in three features and one core group (`manifest/features.yam
 
 - A component lives in `components/features/<feature>/impl/<id>/` or `components/core/autopilot_link/impl/<id>/`. Its interface headers are in its `include/` folder and only components of the same entry use them.
 - The api headers of an entry are in the header-only component `components/<features|core>/<entry>/<entry>_api/include/`. Other entries and `main/` include only those. Each api header has a `<header>_init` that is safe to call twice.
-- The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte (DEC-009).
-- `main/` holds only `app_main`. It calls `modem_control_init`, `led_init`, `modem_bridge_init`, then `modem_control_send_started` (DEC-010).
+- The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte.
+- `main/` holds only `app_main`. It calls `modem_control_init`, `led_init`, `modem_bridge_init`, then `modem_control_send_started`.
 - The top-level `CMakeLists.txt` finds the folders with the espstack glob and builds only what `main/` requires (`MINIMAL_BUILD`). Each component has a `CMakeLists.txt` whose `REQUIRES` the check compares with the manifest (`idf_requires`, the api components it uses, the components whose interface it uses).
-- The frame codec, the control messages and the flow-control thresholds are in files with no ESP-IDF header, for host tests (DEC-008, NF-REQ-005).
+- The frame codec, the control messages and the flow-control thresholds are in files with no ESP-IDF header, for host tests (NF-REQ-005).
 
 ## 4. Architecture check in CI
 

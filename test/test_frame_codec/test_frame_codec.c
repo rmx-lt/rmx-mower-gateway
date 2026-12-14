@@ -1,4 +1,4 @@
-/* Host tests of the frame codec (DEC-007, DEC-008, wiki Mower-Protocol §14.1). The .c file is included so the
+/* Host tests of the frame codec (wiki Mower-Protocol §14.1). The .c file is included so the
  * test needs no build setup for components. */
 #include <string.h>
 #include "unity.h"
@@ -48,7 +48,7 @@ static void test_cobs_roundtrip_all_lengths(void)
             in[i] = (uint8_t)((i * 7 + len) % 5 == 0 ? 0 : (i * 13 + len) | 1);
         }
         size_t n = frame_cobs_encode(in, len, out);
-        TEST_ASSERT_EQUAL(len + 1, n); /* exactly one byte added up to 254 bytes (DEC-007) */
+        TEST_ASSERT_EQUAL(len + 1, n); /* exactly one byte added up to 254 bytes */
         for (size_t i = 0; i < n; i++) {
             TEST_ASSERT_NOT_EQUAL(0, out[i]);
         }

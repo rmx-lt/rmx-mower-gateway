@@ -7,7 +7,7 @@ layer: drivers
 hardware: [uart_bridge]
 description: >-
   Builds and checks the frames on UART2 and drops bad ones. One TX task, control frames first. Its frame codec
-  (COBS, CRC-16, deframer) is pure logic with no ESP-IDF header (DEC-007, DEC-008).
+  (COBS, CRC-16, deframer) is pure logic with no ESP-IDF header.
 interfaces:
   - {header: framing.h}
 idf_requires: [esp_driver_uart, freertos, esp_system]

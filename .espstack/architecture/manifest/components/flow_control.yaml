@@ -6,7 +6,7 @@ feature: modem_bridge
 layer: product_functions
 description: >-
   Sends PAUSE and RESUME on the control channel from the free space of the to-modem buffer. Its thresholds are pure
-  logic with no ESP-IDF header (DEC-008).
+  logic with no ESP-IDF header.
 interfaces:
   - {header: flow_control.h}
 uses: [autopilot_link_flow.h]

@@ -1,6 +1,6 @@
 #pragma once
 
-/* Pure flow thresholds (wiki Mower-Protocol §14.4, DEC-008). No ESP-IDF header.
+/* Pure flow thresholds (wiki Mower-Protocol §14.4). No ESP-IDF header.
  * PAUSE when 2048 bytes or fewer are free, RESUME when the buffer is half empty again, nothing in between. */
 
 #include <stdbool.h>

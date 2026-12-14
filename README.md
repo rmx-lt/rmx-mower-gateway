@@ -33,7 +33,7 @@ python -I -u tools\serial_log.py COM6 120
 ## Layout
 
 ```
-.espstack/architecture/  brief (requirements), manifest, diagrams, design decisions
+.espstack/architecture/  brief (requirements), manifest, diagrams
 main/               app_main: starts the controllers, then sends STARTED
 components/
   features/         modem_bridge, modem_control, led (each: <feature>_api/ and impl/<component>/)
