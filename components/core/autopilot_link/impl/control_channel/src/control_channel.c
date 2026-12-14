@@ -1,7 +1,3 @@
-/*
- * The control channel of the bridge link: the four api headers of the autopilot link that carry control messages
- *, over framing.h and the pure control_message codec.
- */
 #include <string.h>
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
@@ -13,16 +9,14 @@
 #include "control_message.h"
 #include "framing.h"
 
-/* The pure codec has no ESP-IDF header, so it repeats these values: the build fails if the copies drift. */
 _Static_assert(AUTOPILOT_LINK_MODEM_PIN_PWRKEY == 1 && AUTOPILOT_LINK_MODEM_PIN_FLIGHT == 2 && AUTOPILOT_LINK_MODEM_PIN_DTR == 3,
                "control_message_decode accepts the pins 1 to 3");
 
-/* A control frame waits at most this long for queue space. The RX task also sends (on STATUS_GET), so it is short. */
 #define SEND_TIMEOUT_MS 10
 
 static struct {
     StaticSemaphore_t lock_buf;
-    SemaphoreHandle_t lock; /* guards everything below; held while STATUS is sent, so STATUS frames keep their order */
+    SemaphoreHandle_t lock;
     uint8_t status;
     autopilot_link_modem_handlers_t modem;
     void *modem_ctx;
@@ -35,7 +29,6 @@ static esp_err_t send(const uint8_t *msg, size_t len)
     return framing_write(FRAMING_CHANNEL_CONTROL, msg, len, SEND_TIMEOUT_MS);
 }
 
-/* Runs in the RX task of framing: the frame is checked, the message is not yet. */
 static void on_control_frame(const uint8_t *payload, size_t len, void *ctx)
 {
     (void)ctx;
@@ -76,15 +69,14 @@ static void on_control_frame(const uint8_t *payload, size_t len, void *ctx)
         }
         break;
     default:
-        break; /* decode returns only the four types above */
+        break;
     }
 }
 
-/* Take the control channel; autopilot_link_init opens the link. The four init functions call it: safe twice. */
 static esp_err_t take_channel(void)
 {
     if (s.lock == NULL) {
-        s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf); /* shortcut: not safe if two tasks call init at once; main does it in order */
+        s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf);
     }
     return framing_ioctl_set_receiver(FRAMING_CHANNEL_CONTROL, on_control_frame, NULL);
 }
@@ -117,7 +109,7 @@ esp_err_t autopilot_link_modem_set_handlers(const autopilot_link_modem_handlers_
         return ESP_ERR_INVALID_ARG;
     }
     if (s.lock == NULL) {
-        return ESP_ERR_INVALID_STATE; /* call the _init of this header first */
+        return ESP_ERR_INVALID_STATE;
     }
     xSemaphoreTake(s.lock, portMAX_DELAY);
     s.modem = *handlers;
@@ -140,7 +132,7 @@ esp_err_t autopilot_link_led_init(void)
 esp_err_t autopilot_link_led_set_handler(autopilot_link_led_handler_t handler, void *ctx)
 {
     if (s.lock == NULL) {
-        return ESP_ERR_INVALID_STATE; /* call the _init of this header first */
+        return ESP_ERR_INVALID_STATE;
     }
     xSemaphoreTake(s.lock, portMAX_DELAY);
     s.led = handler;
@@ -158,7 +150,7 @@ esp_err_t autopilot_link_status_report(uint8_t mask, uint8_t levels)
 {
     uint8_t out[CONTROL_MESSAGE_MAX];
     if (s.lock == NULL) {
-        return ESP_ERR_INVALID_STATE; /* call the _init of this header first */
+        return ESP_ERR_INVALID_STATE;
     }
     xSemaphoreTake(s.lock, portMAX_DELAY);
     s.status = (uint8_t)((s.status & ~mask) | (levels & mask));

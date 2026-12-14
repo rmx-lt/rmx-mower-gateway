@@ -1,7 +1,3 @@
-/*
- * autopilot_link_data_in.h and autopilot_link_data_out.h over framing.h: the modem channel, 0x01 (wiki
- * Mower-Protocol §14.2). The bytes go through unchanged and are never logged.
- */
 #include <stdbool.h>
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
@@ -17,7 +13,6 @@ static struct {
 
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 
-/* Runs in the RX task of framing: the frame is checked. */
 static void on_modem_frame(const uint8_t *payload, size_t len, void *ctx)
 {
     (void)ctx;
@@ -29,7 +24,7 @@ static void on_modem_frame(const uint8_t *payload, size_t len, void *ctx)
     portEXIT_CRITICAL(&s_lock);
     if (r != NULL) {
         r(payload, len, rctx);
-    } /* else dropped until the receiver is set */
+    }
 }
 
 esp_err_t autopilot_link_data_in_init(void)
@@ -48,7 +43,7 @@ esp_err_t autopilot_link_data_in_set_receiver(autopilot_link_data_in_receiver_t 
 
 esp_err_t autopilot_link_data_out_init(void)
 {
-    return ESP_OK; /* nothing to take: autopilot_link_init opens the link */
+    return ESP_OK;
 }
 
 esp_err_t autopilot_link_data_out_send(const uint8_t *data, size_t len, uint32_t timeout_ms, size_t *sent)
@@ -68,7 +63,7 @@ esp_err_t autopilot_link_data_out_send(const uint8_t *data, size_t len, uint32_t
         uint32_t left_ms = used >= budget ? 0 : (uint32_t)((budget - used) * portTICK_PERIOD_MS);
         esp_err_t err = framing_write(FRAMING_CHANNEL_MODEM, data + *sent, n, left_ms);
         if (err != ESP_OK) {
-            return err; /* ESP_ERR_TIMEOUT: *sent counts the bytes already queued */
+            return err;
         }
         *sent += n;
     }

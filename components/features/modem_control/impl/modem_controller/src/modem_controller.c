@@ -1,8 +1,3 @@
-/*
- * modem_control.h: the modem pins on command (wiki Mower-Protocol §14.3), STATUS and STARTED (§14.5). The handlers
- * run in the link's RX task and only queue the command; the task modem_control does it, times the PWRKEY pulse and
- * polls the STATUS input.
- */
 #include <stdbool.h>
 #include "esp_err.h"
 #include "esp_log.h"
@@ -16,7 +11,7 @@
 #include "modem_operation_driver.h"
 
 #define QUEUE_COMMANDS 8
-#define POLL_MS 10 /* STATUS is read this often; a change is reported within this time */
+#define POLL_MS 10
 
 #define MODEM_BITS (AUTOPILOT_LINK_STATUS_MODEM_STATUS | AUTOPILOT_LINK_STATUS_PWRKEY | \
                     AUTOPILOT_LINK_STATUS_FLIGHT | AUTOPILOT_LINK_STATUS_DTR)
@@ -33,14 +28,13 @@ typedef struct {
 } cmd_t;
 
 static struct {
-    bool started; /* shortcut: not safe if two tasks call init at once; main does it in order */
+    bool started;
     QueueHandle_t queue;
-    bool status;      /* the STATUS input as last reported */
+    bool status;
     bool pulsing;
     TickType_t pulse_start, pulse_ticks;
 } s;
 
-/* Read the pins and send STATUS with them (bits 0 to 3; the LED controller owns bit 4). */
 static void report(void)
 {
     modem_operation_driver_levels_t l;
@@ -50,7 +44,7 @@ static void report(void)
     s.status = l.status;
     uint8_t levels = (l.status ? AUTOPILOT_LINK_STATUS_MODEM_STATUS : 0) | (l.pwrkey ? AUTOPILOT_LINK_STATUS_PWRKEY : 0) |
                      (l.flight ? AUTOPILOT_LINK_STATUS_FLIGHT : 0) | (l.dtr ? AUTOPILOT_LINK_STATUS_DTR : 0);
-    autopilot_link_status_report(MODEM_BITS, levels); /* a lost STATUS is corrected by the next STATUS_GET */
+    autopilot_link_status_report(MODEM_BITS, levels);
 }
 
 static void do_command(const cmd_t *c)
@@ -58,7 +52,7 @@ static void do_command(const cmd_t *c)
     switch (c->type) {
     case CMD_PIN_SET:
         if (c->pin == AUTOPILOT_LINK_MODEM_PIN_PWRKEY && s.pulsing) {
-            return; /* dropped during a pulse (§14.3) */
+            return;
         }
         modem_operation_driver_write(c->pin == AUTOPILOT_LINK_MODEM_PIN_PWRKEY   ? MODEM_OPERATION_DRIVER_PIN_PWRKEY
                                      : c->pin == AUTOPILOT_LINK_MODEM_PIN_FLIGHT ? MODEM_OPERATION_DRIVER_PIN_FLIGHT
@@ -68,13 +62,13 @@ static void do_command(const cmd_t *c)
         break;
     case CMD_PWRKEY_PULSE:
         if (s.pulsing) {
-            return; /* dropped during a pulse (§14.3) */
+            return;
         }
         if (modem_operation_driver_write(MODEM_OPERATION_DRIVER_PIN_PWRKEY, true) == ESP_OK) {
             s.pulsing = true;
             s.pulse_start = xTaskGetTickCount();
             s.pulse_ticks = pdMS_TO_TICKS(c->ms);
-        } /* STATUS goes out at the end of the pulse (§14.3) */
+        }
         break;
     case CMD_STATUS_GET:
         report();
@@ -113,7 +107,6 @@ static void modem_control_task(void *arg)
     }
 }
 
-/* The handlers run in the link's RX task: queue and return. A full queue drops the command. */
 static void queue_command(const cmd_t *c)
 {
     xQueueSend(s.queue, c, 0);
@@ -142,7 +135,7 @@ esp_err_t modem_control_init(uint32_t task_priority, uint32_t task_stack)
     if (s.started) {
         return ESP_OK;
     }
-    esp_err_t err = modem_operation_driver_open(); /* first: the safe state */
+    esp_err_t err = modem_operation_driver_open();
     if (err == ESP_OK) {
         err = autopilot_link_modem_init();
     }
@@ -155,7 +148,7 @@ esp_err_t modem_control_init(uint32_t task_priority, uint32_t task_stack)
     s.queue = xQueueCreate(QUEUE_COMMANDS, sizeof(cmd_t));
     if (s.queue == NULL ||
         xTaskCreate(modem_control_task, "modem_control", task_stack, NULL, task_priority, NULL) != pdPASS) {
-        return ESP_ERR_NO_MEM; /* shortcut: a failed start leaves its queue behind: no close, no recovery owner yet */
+        return ESP_ERR_NO_MEM;
     }
     const autopilot_link_modem_handlers_t h = {
         .pin_set = on_pin_set, .pwrkey_pulse = on_pwrkey_pulse, .status_get = on_status_get};

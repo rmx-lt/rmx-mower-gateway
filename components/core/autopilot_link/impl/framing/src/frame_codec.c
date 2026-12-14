@@ -71,7 +71,7 @@ size_t frame_encode(uint8_t channel, const uint8_t *payload, size_t len, uint8_t
     uint16_t crc = frame_crc16(raw, 1 + len);
     raw[1 + len] = (uint8_t)crc;
     raw[2 + len] = (uint8_t)(crc >> 8);
-    if (cap < len + 5) { /* channel + CRC + COBS byte + 0x00 */
+    if (cap < len + 5) {
         return 0;
     }
     size_t n = frame_cobs_encode(raw, len + 3, out);

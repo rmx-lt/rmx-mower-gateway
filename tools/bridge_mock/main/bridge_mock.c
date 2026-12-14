@@ -1,11 +1,7 @@
 /*
- * Board check of the gateway with a mocked autopilot (rmx-mower-gateway#140). The real main/main.c starts the real
- * components in the order of main/main.c; only `framing` is a fake (components/framing). The task autopilot_mock then
- * plays the autopilot: it hands control and modem payloads to the receivers the components registered, and reads
- * every frame they pass to framing_write. The modem on UART1 is real.
- * It logs no modem byte, except the Model and Revision lines of ATI (never IMEI, ICCID or IMSI).
- * Output: "bridge_mock: PASS (0 failed)" or "FAIL". A to_modem drop shows as its own warning "byte(s) from the
- * autopilot lost" in the log.
+ * Board check of the gateway with a mocked autopilot: the real components with a fake `framing`, the real modem
+ * on UART1. Logs no modem byte except the Model and Revision lines of ATI.
+ * Output: "bridge_mock: PASS (0 failed)" or "FAIL"; a to_modem drop logs "byte(s) from the autopilot lost".
  */
 #include <stdio.h>
 #include <string.h>
@@ -17,7 +13,7 @@
 #include "autopilot_link_status.h"
 #include "fake_framing.h"
 
-void gateway_app_main(void); /* main/main.c, renamed by the CMakeLists of this folder */
+void gateway_app_main(void);
 
 #define PWRKEY_GPIO 4
 #define FLIGHT_GPIO 25
@@ -47,8 +43,6 @@ static int64_t now_ms(void)
     return esp_timer_get_time() / 1000;
 }
 
-/* ---- modem bytes from the gateway: kept here, never logged ---- */
-
 static uint8_t s_m[20480];
 static size_t s_m_len;
 
@@ -75,8 +69,6 @@ static void send_modem(const char *text)
     }
 }
 
-/* ---- control frames ---- */
-
 static void send_control(const uint8_t *msg, size_t len)
 {
     fake_framing_deliver(FRAMING_CHANNEL_CONTROL, msg, len);
@@ -84,7 +76,6 @@ static void send_control(const uint8_t *msg, size_t len)
 
 #define CONTROL(...) send_control((const uint8_t[]){__VA_ARGS__}, sizeof((const uint8_t[]){__VA_ARGS__}))
 
-/* The next control frame the gateway sends, within `timeout_ms`; the modem bytes keep flowing meanwhile. */
 static bool next_control(fake_frame_t *f, uint32_t timeout_ms)
 {
     int64_t end = now_ms() + timeout_ms;
@@ -97,7 +88,6 @@ static bool next_control(fake_frame_t *f, uint32_t timeout_ms)
     return false;
 }
 
-/* The next control frame must be STATUS; returns its levels, or -1. */
 static int next_status(uint32_t timeout_ms)
 {
     fake_frame_t f;
@@ -114,8 +104,6 @@ static void expect_status(const char *name, int levels, uint8_t mask, uint8_t wa
     check(text, levels >= 0 && (levels & mask) == want);
 }
 
-/* Wait until STATUS shows the modem on (or off). Asks with STATUS_GET once a second, as the autopilot does; a change
- * of the input also sends STATUS by itself. */
 static bool wait_modem(bool on, uint32_t timeout_ms)
 {
     int64_t start = now_ms();
@@ -131,8 +119,6 @@ static bool wait_modem(bool on, uint32_t timeout_ms)
     return false;
 }
 
-/* ---- AT over the modem channel ---- */
-
 static bool at(const char *cmd, uint32_t timeout_ms)
 {
     s_m_len = 0;
@@ -141,7 +127,7 @@ static bool at(const char *cmd, uint32_t timeout_ms)
     while (now_ms() < end) {
         fake_frame_t f;
         while (fake_framing_take(FRAMING_CHANNEL_CONTROL, &f, 0)) {
-        } /* STATUS of a STATUS change, not wanted here */
+        }
         pump_modem();
         if (m_has("OK\r\n")) {
             return true;
@@ -154,7 +140,6 @@ static bool at(const char *cmd, uint32_t timeout_ms)
     return false;
 }
 
-/* Wait until the modem sent nothing for `quiet_ms` (its start messages are over), at most `max_ms`. */
 static void wait_quiet(uint32_t quiet_ms, uint32_t max_ms)
 {
     int64_t end = now_ms() + max_ms, last = now_ms();
@@ -184,8 +169,6 @@ static bool wait_at_ready(uint32_t timeout_ms)
     }
     return false;
 }
-
-/* ---- the checks of #140, in the order of the issue ---- */
 
 static void check_started(void)
 {
@@ -218,21 +201,18 @@ static void check_pins(void)
     check("DTR pad low", gpio_get_level(DTR_GPIO) == 0);
     CONTROL(MSG_LED_SET, 1);
     expect_status("LED_SET on", next_status(200), ST_LED, ST_LED);
-    vTaskDelay(pdMS_TO_TICKS(1000)); /* the blue LED is on for 1 s */
+    vTaskDelay(pdMS_TO_TICKS(1000));
     CONTROL(MSG_LED_SET, 0);
     expect_status("LED_SET off", next_status(200), ST_LED, 0);
     CONTROL(MSG_STATUS_GET);
     expect_status("back in the safe state", next_status(200), ST_PWRKEY | ST_FLIGHT | ST_DTR | ST_LED, ST_FLIGHT);
 }
 
-/* One PWRKEY_PULSE of `ms`, measured at the pad. During it, a PIN_SET PWRKEY low and a second PWRKEY_PULSE are sent
- * and must be dropped: the pad stays high for the full time and no second pulse follows. During the pulse, only a
- * STATUS for a change of the STATUS input may come: the modem can start while PWRKEY is still high. */
 static void check_pulse(uint16_t ms, bool send_during, bool modem_on)
 {
     fake_frame_t stale;
     while (next_control(&stale, 50)) {
-    } /* a STATUS left over from wait_modem would count as sent during the pulse */
+    }
     CONTROL(MSG_PWRKEY_PULSE, (uint8_t)(ms & 0xFF), (uint8_t)(ms >> 8));
     int64_t t0 = esp_timer_get_time(), rise = -1, fall = -1, status_at = -1;
     int frames_during = 0, status = -1, rises = 0;
@@ -255,7 +235,7 @@ static void check_pulse(uint16_t ms, bool send_during, bool modem_on)
         fake_frame_t f;
         if (fake_framing_take(FRAMING_CHANNEL_CONTROL, &f, 0)) {
             if (fall < 0 && rise >= 0 && !gpio_get_level(PWRKEY_GPIO)) {
-                fall = esp_timer_get_time(); /* the pad fell between the read above and this frame */
+                fall = esp_timer_get_time();
             }
             bool input_change = f.len == 2 && f.data[0] == MSG_STATUS && ((f.data[1] & ST_MODEM) != 0) != modem_on;
             if (input_change) {
@@ -291,7 +271,8 @@ static void check_pwrkey(bool modem_on)
     if (!modem_on) {
         check("the 500 ms pulse turned the modem on (STATUS bit 0)", wait_modem(true, 30000));
     } else {
-        /* The SIM7600 powers off only after PWRKEY is held 2.5 s or more: 500 ms on a running modem changes nothing. */
+        /* A 500 ms PWRKEY pulse leaves a running SIM7600 on; 3 s turns it off:
+         * https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07 */
         bool off = wait_modem(false, 15000);
         ESP_LOGI(TAG, "500 ms pulse on a running modem: %s", off ? "it turned off" : "no change within 15 s");
         if (!off) {
@@ -304,7 +285,6 @@ static void check_pwrkey(bool modem_on)
     check("the modem answers AT after the power-on", wait_at_ready(40000));
 }
 
-/* Log one line of ATI that starts with `key`; only Model and Revision are asked for. */
 static void log_ati_line(const char *key)
 {
     const uint8_t *p = memmem(s_m, s_m_len, key, strlen(key));
@@ -327,10 +307,9 @@ static void check_at(void)
               memcmp(s_m + s_m_len - 6, "\r\nOK\r\n", 6) == 0);
     log_ati_line("Model: ");
     log_ati_line("Revision: ");
-    s_m_len = 0; /* drop the rest of ATI from memory */
+    s_m_len = 0;
 }
 
-/* The bytes of the test file: printable, never \r, and no "OK" or "+CFTRANTX" inside (each byte is 7 above the last). */
 static uint8_t pattern_byte(size_t i)
 {
     return (uint8_t)('!' + (i * 7) % 94);
@@ -352,7 +331,6 @@ static bool wait_for(const char *text, uint32_t timeout_ms)
     return false;
 }
 
-/* Compare the file the modem sends back (+CFTRANTX: DATA,<len> blocks) with the pattern; returns the bytes that match. */
 static size_t readback_matches(size_t total)
 {
     static const char head[] = "+CFTRANTX: DATA,";
@@ -365,7 +343,7 @@ static size_t readback_matches(size_t total)
             len = *p == ' ' ? len : len * 10 + (size_t)(*p - '0');
             p++;
         }
-        p += 2; /* \r\n */
+        p += 2;
         for (size_t i = 0; i < len && p < end; i++, p++, at_byte++) {
             if (at_byte >= total || *p != pattern_byte(at_byte)) {
                 return at_byte;
@@ -375,10 +353,8 @@ static size_t readback_matches(size_t total)
     return at_byte;
 }
 
-/* Modem bytes faster than UART1 can take them: a file of 12400 bytes written to the modem with AT+CFTRANRX, which
- * takes raw bytes at the full rate (back-to-back AT lines do not work: the modem drops a line that arrives while it
- * still runs the one before). After PAUSE the mock goes on for 1024 bytes, the most §14.4 allows, then waits for
- * RESUME. The modem must answer OK (it got every byte), and the file read back must be the same bytes. */
+/* The SIM7600 loses back-to-back AT lines but takes AT+CFTRANRX raw bytes at the full rate:
+ * https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07 */
 static void check_flow(void)
 {
     static const char file_cmd[] = "AT+CFTRANRX=\"c:/bridge_mock.txt\",12400\r";
@@ -427,7 +403,7 @@ static void check_flow(void)
                 max_after = after > max_after ? after : max_after;
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(3)); /* one frame of 251 bytes per 3 ms: about the link's 92 KB/s */
+        vTaskDelay(pdMS_TO_TICKS(3));
     }
     ESP_LOGI(TAG, "flow: %u bytes in %d ms, %d PAUSE (first after %u bytes), %d RESUME, up to %u bytes after PAUSE",
              (unsigned)sent, (int)(now_ms() - start), pauses, (unsigned)first_pause_at, resumes, (unsigned)max_after);
@@ -515,7 +491,6 @@ static void autopilot_mock(void *arg)
 
 void app_main(void)
 {
-    gateway_app_main(); /* the real start: the link, modem_control, modem_bridge, led, then STARTED */
-    /* The priority of framing_rx (12): the mock calls the receivers where framing_rx would. */
+    gateway_app_main();
     xTaskCreate(autopilot_mock, "autopilot_mock", 8192, NULL, 12, NULL);
 }

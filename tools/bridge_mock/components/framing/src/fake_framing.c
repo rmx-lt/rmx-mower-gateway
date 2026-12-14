@@ -1,9 +1,3 @@
-/*
- * Fake framing.h for the board check (rmx-mower-gateway#140). No UART and no task: framing_write puts the frame in a
- * queue of its channel (8 frames, as the real one), and the mocked autopilot takes it from there. The mock calls the
- * receivers itself, in its own task, as framing_rx does. The order of control before modem frames is not modelled:
- * the real framing has it, checked in its board test (#137).
- */
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -14,7 +8,7 @@
 
 static struct {
     bool opened;
-    QueueHandle_t queue[3]; /* by channel value; 0 is unused */
+    QueueHandle_t queue[3];
     framing_receiver_t receiver[3];
     void *receiver_ctx[3];
 } s;
@@ -28,7 +22,7 @@ static bool channel_ok(framing_channel_t channel)
 
 esp_err_t autopilot_link_init(const autopilot_link_tasks_t *tasks)
 {
-    (void)tasks; /* no task here: the mock calls the receivers itself */
+    (void)tasks;
     if (s.opened) {
         return ESP_OK;
     }
@@ -74,7 +68,7 @@ bool fake_framing_take(framing_channel_t channel, fake_frame_t *out, uint32_t ti
 void fake_framing_deliver(framing_channel_t channel, const uint8_t *payload, size_t len)
 {
     if (!channel_ok(channel) || len < 1 || len > FRAMING_PAYLOAD_MAX) {
-        return; /* the real framing drops such a frame */
+        return;
     }
     portENTER_CRITICAL(&s_lock);
     framing_receiver_t r = s.receiver[channel];

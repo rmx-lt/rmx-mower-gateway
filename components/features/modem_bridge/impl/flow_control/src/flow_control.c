@@ -1,4 +1,3 @@
-/* flow_control.h over the pure thresholds and autopilot_link_flow.h. */
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -8,7 +7,7 @@
 
 static struct {
     StaticSemaphore_t lock_buf;
-    SemaphoreHandle_t lock; /* held while PAUSE or RESUME is sent: two tasks call update, and the sends must keep their order */
+    SemaphoreHandle_t lock;
     flow_threshold_t t;
     bool ready;
 } s;
@@ -16,7 +15,7 @@ static struct {
 esp_err_t flow_control_init(size_t capacity)
 {
     if (s.lock == NULL) {
-        s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf); /* shortcut: not safe if two tasks call init at once; main does it in order */
+        s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf);
     }
     xSemaphoreTake(s.lock, portMAX_DELAY);
     esp_err_t err = ESP_OK;
@@ -42,7 +41,7 @@ esp_err_t flow_control_update(size_t free_bytes)
         err = autopilot_link_flow_send_resume();
     }
     if (err == ESP_OK) {
-        flow_threshold_applied(&s.t, a); /* a failed send is decided again at the next update */
+        flow_threshold_applied(&s.t, a);
     }
     xSemaphoreGive(s.lock);
     return err;
