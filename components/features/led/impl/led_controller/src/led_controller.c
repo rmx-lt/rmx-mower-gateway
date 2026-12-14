@@ -1,5 +1,5 @@
 /* led.h: LED_SET from the link turns the user LED on or off, then STATUS reports it in bit 4 (wiki Mower-Protocol
- * §14.3). F-REQ-005. */
+ * §14.3). */
 #include <stdbool.h>
 #include "esp_err.h"
 #include "autopilot_link_led.h"

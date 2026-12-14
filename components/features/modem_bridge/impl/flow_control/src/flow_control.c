@@ -1,4 +1,4 @@
-/* flow_control.h over the pure thresholds and autopilot_link_flow.h. F-REQ-002. */
+/* flow_control.h over the pure thresholds and autopilot_link_flow.h. */
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"

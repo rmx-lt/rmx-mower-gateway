@@ -5,7 +5,7 @@
 
 /*
  * PAUSE and RESUME from the free space of the to-modem buffer (wiki Mower-Protocol §14.4): PAUSE when 2048 bytes
- * or fewer are free, RESUME when the buffer is half empty again. The link starts not paused. F-REQ-002.
+ * or fewer are free, RESUME when the buffer is half empty again. The link starts not paused.
  */
 
 /** Open the link for flow control and set the buffer size, in bytes (more than 4096). Safe to call twice. */

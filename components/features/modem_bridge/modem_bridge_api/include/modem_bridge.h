@@ -2,7 +2,7 @@
 
 #include "esp_err.h"
 
-/* The modem bridge: copies the modem bytes between UART1 and the modem channel, unchanged. F-REQ-001, F-REQ-002. */
+/* The modem bridge: copies the modem bytes between UART1 and the modem channel, unchanged. */
 
 /**
  * Open the modem UART, start both buffers and their tasks, and take the modem bytes from the link.

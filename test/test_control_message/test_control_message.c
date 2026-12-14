@@ -1,4 +1,4 @@
-/* Host tests of the control messages (wiki Mower-Protocol §14.3, F-REQ-008). */
+/* Host tests of the control messages (wiki Mower-Protocol §14.3). */
 #include "unity.h"
 #include "../../components/core/autopilot_link/impl/control_channel/src/control_message.c"
 

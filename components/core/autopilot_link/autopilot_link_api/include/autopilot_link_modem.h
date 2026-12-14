@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "esp_err.h"
 
-/* Modem pin commands and the start notice (wiki Mower-Protocol §14.3, §14.5). F-REQ-003, F-REQ-004, F-REQ-010. */
+/* Modem pin commands and the start notice (wiki Mower-Protocol §14.3, §14.5). */
 
 /** The pins of PIN_SET, with their values on the link. */
 typedef enum {

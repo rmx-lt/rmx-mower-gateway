@@ -5,7 +5,7 @@
 
 /*
  * The modem pins: PWRKEY (GPIO 4), FLIGHT (25), DTR (32) out, STATUS (34) in. No close yet: no component owns
- * recovery. F-REQ-003, F-REQ-004, F-REQ-011.
+ * recovery.
  */
 
 /** The output pins. */

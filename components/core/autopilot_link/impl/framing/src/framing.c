@@ -1,8 +1,7 @@
 /*
  * framing.h: the frames on UART2 (wiki Mower-Protocol §14.1), over the pure codec in frame_codec.c.
  * Two tasks: framing_rx checks the frames and calls the receiver of their channel, framing_tx sends the frames,
- * control frames before modem frames. Both are on the task watchdog (NF-REQ-001).
- * F-REQ-007, F-REQ-008, NF-REQ-002, NF-REQ-003.
+ * control frames before modem frames. Both are on the task watchdog.
  */
 #include <stdbool.h>
 #include <string.h>
@@ -57,7 +56,7 @@ static bool channel_ok(framing_channel_t channel)
 }
 
 /* Wait up to `timeout_ms` for a first byte, then take what the UART already holds: uart_read_bytes would wait for
- * all it is asked for, and a byte would wait for its neighbours (NF-REQ-003). */
+ * all it is asked for, and a byte would wait for its neighbours. */
 static size_t read_available(uint8_t *buf, size_t cap, uint32_t timeout_ms)
 {
     if (uart_read_bytes(BRIDGE_UART, buf, 1, pdMS_TO_TICKS(timeout_ms)) != 1) {
@@ -82,7 +81,7 @@ static void dispatch(const frame_t *f)
     portEXIT_CRITICAL(&s_receiver_lock);
     if (r != NULL) {
         r(f->payload, f->len, ctx);
-    } /* else dropped: no receiver (F-REQ-008) */
+    } /* else dropped: no receiver */
 }
 
 static void framing_rx_task(void *arg)
@@ -100,7 +99,7 @@ static void framing_rx_task(void *arg)
             if (r == FRAME_OK) {
                 dispatch(&f);
             } else if (r != FRAME_PENDING && r != FRAME_EMPTY) {
-                dropped++; /* F-REQ-008: the frame is gone, the next one starts at the next 0x00 */
+                dropped++; /* the frame is gone, the next one starts at the next 0x00 */
             }
         }
         uint32_t now = xTaskGetTickCount() * portTICK_PERIOD_MS;

@@ -1,7 +1,7 @@
 /*
  * modem_control.h: the modem pins on command (wiki Mower-Protocol §14.3), STATUS and STARTED (§14.5). The handlers
  * run in the link's RX task and only queue the command; the task modem_control does it, times the PWRKEY pulse and
- * polls the STATUS input. F-REQ-003, F-REQ-004, F-REQ-010, F-REQ-011.
+ * polls the STATUS input.
  */
 #include <stdbool.h>
 #include "esp_err.h"
@@ -16,7 +16,7 @@
 #include "modem_operation_driver.h"
 
 #define QUEUE_COMMANDS 8
-#define POLL_MS 10 /* STATUS is read this often; a change is reported within this time (F-REQ-004) */
+#define POLL_MS 10 /* STATUS is read this often; a change is reported within this time */
 /* The values of concurrency.yaml. */
 #define TASK_PRIORITY 5
 #define TASK_STACK 3072
@@ -111,7 +111,7 @@ static void modem_control_task(void *arg)
             do_command(&c);
         }
         if (modem_operation_driver_read(&l) == ESP_OK && l.status != s.status) {
-            report(); /* F-REQ-004 */
+            report();
         }
     }
 }
@@ -145,7 +145,7 @@ esp_err_t modem_control_init(void)
     if (s.started) {
         return ESP_OK;
     }
-    esp_err_t err = modem_operation_driver_open(); /* first: the safe state (F-REQ-011) */
+    esp_err_t err = modem_operation_driver_open(); /* first: the safe state */
     if (err == ESP_OK) {
         err = autopilot_link_modem_init();
     }

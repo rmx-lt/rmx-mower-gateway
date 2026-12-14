@@ -1,4 +1,4 @@
-/* Host tests of the flow thresholds (wiki Mower-Protocol §14.4, F-REQ-002). */
+/* Host tests of the flow thresholds (wiki Mower-Protocol §14.4). */
 #include "unity.h"
 #include "../../components/features/modem_bridge/impl/flow_control/src/flow_threshold.c"
 

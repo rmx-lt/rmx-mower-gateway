@@ -22,8 +22,9 @@ Work and open questions are GitHub issues in this repo, on the Blade of Grass pr
 (https://github.com/orgs/rmx-lt/projects/1), not notes in markdown files.
 
 **Requirements come first.** `.espstack/architecture/brief/requirements.md` is the source of truth for what the firmware must do. A new
-feature or behaviour change starts with its requirement there (`F-REQ-nnn` or `NF-REQ-nnn`); its issue, code and
-wiki pages cite the ID. Never make a requirement point at code or a wiki page. Read the existing requirements
+feature or behaviour change starts with its requirement there (`F-REQ-nnn` or `NF-REQ-nnn`). Its issue and
+wiki pages cite the ID. Code never cites a requirement ID: the manifest traces each requirement to a feature, and
+espstack's `check_records.py` checks it. Never make a requirement point at code or a wiki page. Read the existing requirements
 before adding one: update a requirement that already covers the need rather than adding a near-duplicate.
 Requirements may be reworded, merged, split, renumbered or removed; update everything that cites a changed ID in the
 same change.

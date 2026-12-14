@@ -1,4 +1,4 @@
-/* modem_operation_driver.h: PWRKEY (4), FLIGHT (25), DTR (32) out, STATUS (34) in. F-REQ-003, F-REQ-004, F-REQ-011. */
+/* modem_operation_driver.h: PWRKEY (4), FLIGHT (25), DTR (32) out, STATUS (34) in. */
 #include <stdbool.h>
 #include "driver/gpio.h"
 #include "modem_operation_driver.h"
@@ -37,7 +37,7 @@ esp_err_t modem_operation_driver_open(void)
     if (s_opened) {
         return ESP_OK;
     }
-    esp_err_t err = open_output(PWRKEY_GPIO, 0); /* never pulsed here: a pulse toggles the modem's power (F-REQ-011) */
+    esp_err_t err = open_output(PWRKEY_GPIO, 0); /* never pulsed here: a pulse toggles the modem's power */
     if (err == ESP_OK) {
         err = open_output(FLIGHT_GPIO, 1);
     }

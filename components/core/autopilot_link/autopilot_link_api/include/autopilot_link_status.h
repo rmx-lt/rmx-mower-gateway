@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include "esp_err.h"
 
-/* The STATUS message and the levels it holds (wiki Mower-Protocol §14.3). F-REQ-004. */
+/* The STATUS message and the levels it holds (wiki Mower-Protocol §14.3). */
 
 #define AUTOPILOT_LINK_STATUS_MODEM_STATUS (1u << 0) /**< STATUS input from the modem, 1 = modem on */
 #define AUTOPILOT_LINK_STATUS_PWRKEY (1u << 1)
