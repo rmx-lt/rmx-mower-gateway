@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/espstack/development/plugin/schema/world.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/plugins/development/plugins/espstack/schema/world.schema.json
 version: 1
 
 system:

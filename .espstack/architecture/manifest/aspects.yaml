@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/espstack/development/plugin/schema/aspects.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jRmx0/plugins/development/plugins/espstack/schema/aspects.schema.json
 version: 1
 aspects:
   - {device: sim7600, bus: uart_modem, names: [data link]}
