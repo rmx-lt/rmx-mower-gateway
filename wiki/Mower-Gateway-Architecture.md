@@ -10,7 +10,7 @@ The structure of the gateway firmware, the modem bridge. The source of truth is 
 | `brief/world.yaml` | The board, its buses and pins, the autopilot and the modem, the interfaces |
 | `brief/requirements.md` | `F-REQ-nnn` and `NF-REQ-nnn` |
 | `draft/` | The five hand-drawn diagrams |
-| `manifest/` | The architecture as code: `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml` (the tasks) and `components/<id>.yaml` |
+| `manifest/` | The architecture as code: `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml` (the tasks, without their numbers) and `components/<id>.yaml` |
 | `diagrams/` | The diagrams generated from the manifest. They match the drafts |
 
 The espstack tools check the files: `validate_brief.py`, `validate_manifest.py`, `check_records.py`, `generate_diagrams.py`, `hub_links.py` and `check_architecture.py`. An ID is the name in snake_case, for example the component `modem_controller`.
@@ -47,7 +47,9 @@ The code is grouped in three features and one core group (`manifest/features.yam
 
 The workflow `.github/workflows/espstack.yml` calls the reusable espstack workflow (`jRmx0/plugins/.github/workflows/espstack.yml@development`, from the plugins repo where espstack lives in `plugins/espstack/`) on every PR, so it always runs the newest checks. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
 
-`.espstack/plugin-version` holds the espstack version that the gateway follows, one line (0.1.43 since rmx-mower-gateway#169). When the plugin is newer, `/espstack:esp-mode` runs the playbook `arch-upgrade` before any other work: the six checks, a review of the rules against the manifest and the code, the CI caller, the build and the host tests, then the new stamp.
+The priority and stack size of every task are in `main/tasks_config.h`, in priority order (RULE-044). `app_main` passes them to `modem_control_init`, `autopilot_link_init` and `modem_bridge_init`, and no component holds its own. `autopilot_link_init` (in `autopilot_link.h`) opens UART2 and starts the link's two tasks. The other `autopilot_link_*_init` functions only take their channel, so `app_main` calls `autopilot_link_init` after `modem_control_init` (the safe pins first) and before the features that send.
+
+`.espstack/plugin-version` holds the espstack version that the gateway follows, one line (0.1.44 since rmx-mower-gateway#171). When the plugin is newer, `/espstack:esp-mode` runs the playbook `arch-upgrade` before any other work: the six checks, a review of the rules against the manifest and the code, the CI caller, the build and the host tests, then the new stamp.
 
 ## 5. Bridge link
 
