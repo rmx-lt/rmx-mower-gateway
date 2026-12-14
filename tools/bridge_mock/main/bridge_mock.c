@@ -16,6 +16,7 @@
 #include "freertos/task.h"
 #include "autopilot_link_status.h"
 #include "fake_framing.h"
+#include "tasks_config.h"
 
 void gateway_app_main(void); /* main/main.c, renamed by the CMakeLists of this folder */
 
@@ -515,7 +516,7 @@ static void autopilot_mock(void *arg)
 
 void app_main(void)
 {
-    gateway_app_main(); /* the real start: modem_control, led, modem_bridge, then STARTED */
-    /* The priority of framing_rx (12): the mock calls the receivers where framing_rx would. */
-    xTaskCreate(autopilot_mock, "autopilot_mock", 8192, NULL, 12, NULL);
+    gateway_app_main(); /* the real start: modem_control, the link, led, modem_bridge, then STARTED */
+    /* The priority of framing_rx: the mock calls the receivers where framing_rx would. */
+    xTaskCreate(autopilot_mock, "autopilot_mock", 8192, NULL, TASK_FRAMING_RX_PRIORITY, NULL);
 }

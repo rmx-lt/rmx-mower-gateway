@@ -6,7 +6,7 @@
 
 /* Modem bytes to the autopilot on the modem channel (wiki Mower-Protocol §14.2). */
 
-/** Open the bridge link and the modem channel. Safe to call twice. */
+/** Take the modem channel; it sends after autopilot_link_init. Safe to call twice. */
 esp_err_t autopilot_link_data_out_init(void);
 
 /**

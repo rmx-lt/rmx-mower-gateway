@@ -17,9 +17,6 @@
 
 #define QUEUE_COMMANDS 8
 #define POLL_MS 10 /* STATUS is read this often; a change is reported within this time */
-/* The values of concurrency.yaml. */
-#define TASK_PRIORITY 5
-#define TASK_STACK 3072
 
 #define MODEM_BITS (AUTOPILOT_LINK_STATUS_MODEM_STATUS | AUTOPILOT_LINK_STATUS_PWRKEY | \
                     AUTOPILOT_LINK_STATUS_FLIGHT | AUTOPILOT_LINK_STATUS_DTR)
@@ -140,7 +137,7 @@ static void on_status_get(void *ctx)
     queue_command(&(cmd_t){.type = CMD_STATUS_GET});
 }
 
-esp_err_t modem_control_init(void)
+esp_err_t modem_control_init(uint32_t task_priority, uint32_t task_stack)
 {
     if (s.started) {
         return ESP_OK;
@@ -157,7 +154,7 @@ esp_err_t modem_control_init(void)
     }
     s.queue = xQueueCreate(QUEUE_COMMANDS, sizeof(cmd_t));
     if (s.queue == NULL ||
-        xTaskCreate(modem_control_task, "modem_control", TASK_STACK, NULL, TASK_PRIORITY, NULL) != pdPASS) {
+        xTaskCreate(modem_control_task, "modem_control", task_stack, NULL, task_priority, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM; /* shortcut: a failed start leaves its queue behind: no close, no recovery owner yet */
     }
     const autopilot_link_modem_handlers_t h = {

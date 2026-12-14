@@ -7,6 +7,7 @@
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "autopilot_link.h"
 #include "fake_framing.h"
 
 #define QUEUE_FRAMES 8
@@ -25,8 +26,9 @@ static bool channel_ok(framing_channel_t channel)
     return channel == FRAMING_CHANNEL_MODEM || channel == FRAMING_CHANNEL_CONTROL;
 }
 
-esp_err_t framing_open(void)
+esp_err_t autopilot_link_init(const autopilot_link_tasks_t *tasks)
 {
+    (void)tasks; /* no task here: the mock calls the receivers itself */
     if (s.opened) {
         return ESP_OK;
     }

@@ -13,6 +13,7 @@
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "autopilot_link.h"
 #include "autopilot_link_data_in.h"
 #include "autopilot_link_data_out.h"
 #include "framing.h"
@@ -21,6 +22,7 @@
 #include "modem_data_driver_rx.h"
 #include "modem_data_driver_tx.h"
 #include "modem_operation_driver.h"
+#include "tasks_config.h"
 
 static const char *TAG = "board_test";
 static int s_fail;
@@ -142,9 +144,12 @@ static void burst_task(void *arg)
 
 static void test_link_loopback(void)
 {
+    const autopilot_link_tasks_t link = {
+        .rx_priority = TASK_FRAMING_RX_PRIORITY, .rx_stack = TASK_FRAMING_RX_STACK,
+        .tx_priority = TASK_FRAMING_TX_PRIORITY, .tx_stack = TASK_FRAMING_TX_STACK};
+    check("autopilot_link_init twice", autopilot_link_init(&link) == ESP_OK && autopilot_link_init(&link) == ESP_OK);
     check("autopilot_link_data_in_init", autopilot_link_data_in_init() == ESP_OK);
     check("autopilot_link_data_out_init", autopilot_link_data_out_init() == ESP_OK);
-    check("framing_open twice", framing_open() == ESP_OK);
     check("UART2 internal loopback", uart_set_loop_back(UART_NUM_2, true) == ESP_OK);
     autopilot_link_data_in_set_receiver(on_modem, NULL);
     framing_ioctl_set_receiver(FRAMING_CHANNEL_CONTROL, on_control, NULL);

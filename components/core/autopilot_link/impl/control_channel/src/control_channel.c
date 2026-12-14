@@ -23,7 +23,6 @@ _Static_assert(AUTOPILOT_LINK_MODEM_PIN_PWRKEY == 1 && AUTOPILOT_LINK_MODEM_PIN_
 static struct {
     StaticSemaphore_t lock_buf;
     SemaphoreHandle_t lock; /* guards everything below; held while STATUS is sent, so STATUS frames keep their order */
-    bool opened;
     uint8_t status;
     autopilot_link_modem_handlers_t modem;
     void *modem_ctx;
@@ -81,28 +80,18 @@ static void on_control_frame(const uint8_t *payload, size_t len, void *ctx)
     }
 }
 
-/* Open framing and take the control channel. The same for the four init functions: safe to call twice. */
-static esp_err_t open_link(void)
+/* Take the control channel; autopilot_link_init opens the link. The four init functions call it: safe twice. */
+static esp_err_t take_channel(void)
 {
     if (s.lock == NULL) {
         s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf); /* shortcut: not safe if two tasks call init at once; main does it in order */
     }
-    xSemaphoreTake(s.lock, portMAX_DELAY);
-    esp_err_t err = ESP_OK;
-    if (!s.opened) {
-        err = framing_open();
-        if (err == ESP_OK) {
-            err = framing_ioctl_set_receiver(FRAMING_CHANNEL_CONTROL, on_control_frame, NULL);
-        }
-        s.opened = err == ESP_OK;
-    }
-    xSemaphoreGive(s.lock);
-    return err;
+    return framing_ioctl_set_receiver(FRAMING_CHANNEL_CONTROL, on_control_frame, NULL);
 }
 
 esp_err_t autopilot_link_flow_init(void)
 {
-    return open_link();
+    return take_channel();
 }
 
 esp_err_t autopilot_link_flow_send_pause(void)
@@ -119,7 +108,7 @@ esp_err_t autopilot_link_flow_send_resume(void)
 
 esp_err_t autopilot_link_modem_init(void)
 {
-    return open_link();
+    return take_channel();
 }
 
 esp_err_t autopilot_link_modem_set_handlers(const autopilot_link_modem_handlers_t *handlers, void *ctx)
@@ -145,7 +134,7 @@ esp_err_t autopilot_link_modem_send_started(void)
 
 esp_err_t autopilot_link_led_init(void)
 {
-    return open_link();
+    return take_channel();
 }
 
 esp_err_t autopilot_link_led_set_handler(autopilot_link_led_handler_t handler, void *ctx)
@@ -162,7 +151,7 @@ esp_err_t autopilot_link_led_set_handler(autopilot_link_led_handler_t handler, v
 
 esp_err_t autopilot_link_status_init(void)
 {
-    return open_link();
+    return take_channel();
 }
 
 esp_err_t autopilot_link_status_report(uint8_t mask, uint8_t levels)

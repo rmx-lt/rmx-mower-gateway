@@ -9,6 +9,7 @@ core:
       the features only through the handlers they register.
     requirements: [F-REQ-007, F-REQ-008]
     api:
+      - {header: autopilot_link.h, implemented_by: framing}
       - {header: autopilot_link_data_in.h, implemented_by: modem_channel}
       - {header: autopilot_link_data_out.h, implemented_by: modem_channel}
       - {header: autopilot_link_flow.h, implemented_by: control_channel}

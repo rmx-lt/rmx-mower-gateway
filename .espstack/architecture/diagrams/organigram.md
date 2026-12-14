@@ -35,6 +35,7 @@ flowchart TD
   n_led_controller --> n_led_driver
   n_led_controller --> n_control_channel
   n_main --> n_modem_controller
+  n_main --> n_framing
   n_main --> n_led_controller
   n_main --> n_to_modem_buffer
   n_modem_channel --> n_framing
@@ -64,10 +65,10 @@ flowchart TD
   class n_autopilot_driver owner_driver
 ```
 
-| Task | Component | Priority | Stack |
-|---|---|---|---|
-| `framing_rx` | framing | 12 | 3072 |
-| `framing_tx` | framing | 12 | 3072 |
-| `to_modem` | to_modem_buffer | 11 | 3072 |
-| `to_autopilot` | to_autopilot_buffer | 11 | 3072 |
-| `modem_control` | modem_controller | 5 | 3072 |
+| Task | Component | Purpose |
+|---|---|---|
+| `framing_rx` | framing | Reads UART2, checks the frames and calls the receiver of their channel. |
+| `framing_tx` | framing | Sends the frames on UART2, control frames before modem frames. |
+| `to_modem` | to_modem_buffer | Writes the to-modem buffer to UART1 and updates the flow control. |
+| `to_autopilot` | to_autopilot_buffer | Reads UART1 into the to-autopilot buffer and sends it on the modem channel. |
+| `modem_control` | modem_controller | Does the PWRKEY pulses and polls STATUS for changes. |

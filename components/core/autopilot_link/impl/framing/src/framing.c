@@ -1,5 +1,5 @@
 /*
- * framing.h: the frames on UART2 (wiki Mower-Protocol §14.1), over the pure codec in frame_codec.c.
+ * framing.h and autopilot_link.h: the frames on UART2 (wiki Mower-Protocol §14.1), over the pure codec in frame_codec.c.
  * Two tasks: framing_rx checks the frames and calls the receiver of their channel, framing_tx sends the frames,
  * control frames before modem frames. Both are on the task watchdog.
  */
@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "autopilot_link.h"
 #include "frame_codec.h"
 #include "framing.h"
 
@@ -24,9 +25,6 @@ _Static_assert(FRAME_CHANNEL_MODEM == FRAMING_CHANNEL_MODEM && FRAME_CHANNEL_CON
 #define BRIDGE_RX_GPIO 19
 #define BRIDGE_BAUD 921600
 
-/* The values of concurrency.yaml. */
-#define TASK_PRIORITY 12
-#define TASK_STACK 3072
 
 /* The autopilot sends at up to 92 KB/s; the ring gives framing_rx 44 ms to run, the UART's FIFO alone only 1.4 ms. */
 #define RX_RING_BYTES 4096
@@ -164,10 +162,13 @@ static esp_err_t open_uart(void)
     return err;
 }
 
-esp_err_t framing_open(void)
+esp_err_t autopilot_link_init(const autopilot_link_tasks_t *tasks)
 {
     if (s.opened) {
         return ESP_OK;
+    }
+    if (tasks == NULL) {
+        return ESP_ERR_INVALID_ARG;
     }
     for (int i = 0; i < Q_COUNT; i++) {
         if (s.queue[i] == NULL) {
@@ -182,8 +183,8 @@ esp_err_t framing_open(void)
     if (err != ESP_OK) {
         return err;
     }
-    if (xTaskCreate(framing_tx_task, "framing_tx", TASK_STACK, NULL, TASK_PRIORITY, &s.tx_task) != pdPASS ||
-        xTaskCreate(framing_rx_task, "framing_rx", TASK_STACK, NULL, TASK_PRIORITY, NULL) != pdPASS) {
+    if (xTaskCreate(framing_tx_task, "framing_tx", tasks->tx_stack, NULL, tasks->tx_priority, &s.tx_task) != pdPASS ||
+        xTaskCreate(framing_rx_task, "framing_rx", tasks->rx_stack, NULL, tasks->rx_priority, NULL) != pdPASS) {
         /* shortcut: a failed start leaves its tasks and queues behind, and gives up: no close, no recovery owner yet */
         return ESP_ERR_NO_MEM;
     }

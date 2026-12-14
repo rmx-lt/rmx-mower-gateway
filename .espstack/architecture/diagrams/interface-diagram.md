@@ -36,6 +36,7 @@ flowchart LR
     end
   end
   subgraph e_autopilot_link["autopilot link (core)"]
+    h_autopilot_link["autopilot_link.h"]
     h_autopilot_link_data_in["autopilot_link_data_in.h"]
     h_autopilot_link_data_out["autopilot_link_data_out.h"]
     h_autopilot_link_flow["autopilot_link_flow.h"]
@@ -55,6 +56,7 @@ flowchart LR
   n_led_controller --> h_autopilot_link_led
   n_led_controller --> h_autopilot_link_status
   n_main --> h_modem_control
+  n_main --> h_autopilot_link
   n_main --> h_led
   n_main --> h_modem_bridge
   n_modem_channel --> h_framing
@@ -70,6 +72,7 @@ flowchart LR
   n_to_modem_buffer ==>|implements| h_modem_bridge
   n_modem_controller ==>|implements| h_modem_control
   n_led_controller ==>|implements| h_led
+  n_framing ==>|implements| h_autopilot_link
   n_modem_channel ==>|implements| h_autopilot_link_data_in
   n_modem_channel ==>|implements| h_autopilot_link_data_out
   n_control_channel ==>|implements| h_autopilot_link_flow
@@ -81,7 +84,7 @@ flowchart LR
   classDef entry fill:none,stroke:#888,stroke-dasharray:3 3
   class e_modem_bridge,e_modem_control,e_led,e_autopilot_link entry
   classDef api stroke:#58a6ff,stroke-width:2px
-  class h_modem_bridge,h_modem_control,h_led,h_autopilot_link_data_in,h_autopilot_link_data_out,h_autopilot_link_flow,h_autopilot_link_modem,h_autopilot_link_led,h_autopilot_link_status api
+  class h_modem_bridge,h_modem_control,h_led,h_autopilot_link,h_autopilot_link_data_in,h_autopilot_link_data_out,h_autopilot_link_flow,h_autopilot_link_modem,h_autopilot_link_led,h_autopilot_link_status api
   classDef main stroke-width:3px
   class n_main main
 ```
