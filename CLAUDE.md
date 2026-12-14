@@ -28,9 +28,9 @@ before adding one: update a requirement that already covers the need rather than
 Requirements may be reworded, merged, split, renumbered or removed; update everything that cites a changed ID in the
 same change.
 
-Reusable board, chip and ESP-IDF knowledge also lives in the central hub `C:\Repos\esp-knowledge`
-(private repo `jRmx0/esp-knowledge`; read its `INDEX.md`). Its `boards/t-sim7600.md` has the header pinout and
-free GPIOs; put new board or chip facts there, and keep gateway-specific knowledge in the wiki (`Mower-Gateway-*` pages).
+Board and chip facts live in the public hub `jRmx0/esp-knowledge` (local `C:\Repos\esp-knowledge`; read its
+`INDEX.md` and `CLAUDE.md`). Put new board or chip facts there and link them, never copy them; keep what the gateway
+chose and verified in the wiki (`Mower-Gateway-*` pages).
 
 ## Environment
 

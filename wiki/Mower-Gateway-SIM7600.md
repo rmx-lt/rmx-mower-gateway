@@ -22,44 +22,24 @@ SIMCom site: <https://www.simcom.com/product/SIM7600X.html>.
 
 Do not commit IMEI, ICCID or IMSI anywhere (public repos).
 
-## Power and control (board-specific, see 01)
+## Power and control
 
-- **On**: if `AT` gets no answer → PWRKEY (GPIO4) HIGH 500 ms → modem boots in ~10–15 s
-  (LilyGo waits up to 15 s; `MODEM_START_WAIT_MS`). It prints `RDY`, `+CPIN: READY`,
-  `SMS DONE`, `PB DONE` URCs while booting.
-- **Off**: `AT+CPOF` (esp_modem `power_down()`), or PWRKEY HIGH ≥ 3 s.
-- A 500 ms PWRKEY pulse on a running modem does nothing; only a pulse of 3 s or more turns it off. Verified on hardware 2026-12-07 ([rmx-mower-gateway#140](https://github.com/rmx-lt/rmx-mower-gateway/issues/140)): STATUS stayed high 15 to 30 s after a 500 ms pulse (three runs). After a 3000 ms pulse, STATUS went low about 20 s later. After a 500 ms pulse on an off modem, STATUS went high about 70 ms after the key press, and `AT` answered about 19 s later. The older note that any pulse turns a running modem off was wrong.
-- Back-to-back AT lines with no wait for the answer are lost: the modem answered 97 of 400 lines sent at the full 115200 baud (verified 2026-12-07). Send the next command after the answer. Raw data such as `AT+CFTRANRX` (a file to the modem's flash) takes 12400 bytes at the full rate without loss.
+- On, off, PWRKEY pulse lengths and AT pacing: [hub, power on and off](https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07).
 - FLIGHT (GPIO25) HIGH is required; `AT+CFUN=1` = full function, `AT+CFUN=4` = RF off.
-- DTR (GPIO32) LOW = awake. Sleep: `AT+CSCLK=1`, then DTR HIGH lets the modem sleep;
-  DTR LOW wakes it. RI (GPIO33) pulses on URCs/SMS/calls.
 - The ESP32 resetting does **not** reset the modem. The modem may still be in PPP
   data mode from the previous boot → firmware must detect this
   (`esp_modem_set_mode(ESP_MODEM_MODE_DETECT)`) or send `+++` and wait.
 
-## Power saving (verified 2026-11-20 unless marked)
+## Power saving
 
-| What | Result |
-|---|---|
-| UART sleep: `AT+CSCLK=1`, DTR (GPIO32) HIGH | `AT` still answered 2 s later; after ~14 s idle no answer to `AT` (UART asleep) |
-| Wake: DTR LOW | `AT` → OK at once, `+CSQ: 27,99`: still registered. `AT+CSCLK=0` restores the default (`+CSCLK: 0`) |
-| RI (GPIO33) | `AT+CFGRI?` → `+CFGRI: 0,60,120` (default: RI pulses for SMS and URCs); stays HIGH when idle |
-| PSM | `AT+CPSMS?` → `+CPSMS:0,,,"01100000","00000000"` (off); settable (`AT+CPSMS=?` lists the timers) |
-| eDRX | `AT+CEDRXS?` → empty (off); `AT+CEDRXRDP` → `CEDRXRDP: 0`: the network gave no eDRX parameters |
-| Cell (2026-11-20) | LTE EUTRAN band 28 at this bench (band 1 on 2026-10-19), `+CSQ` 27–28 |
-
-From the Sleep Mode application note (not measured): the module sleeps only when its UART may sleep (DTR HIGH after `CSCLK=1`)
-and no other activity is pending; it wakes itself for incoming calls, SMS and URCs and signals the host on RI.
-Not tested: whether PPP data survives a UART sleep (downlink data while asleep), current draw in each state.
+The verified sleep, PSM and eDRX facts: [hub, sleep and power saving](https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#sleep-and-power-saving).
 
 **Recommendation.** While the mower works, keep the modem awake (DTR LOW, PPP up): the link must answer within seconds and
 the gateway's draw is small next to the drive motors (not measured yet: [rmx-mower-gateway#99](https://github.com/rmx-lt/rmx-mower-gateway/issues/99)).
 For a parked mode, the simple levers are modem off (`AT+CPOF` / PWRKEY) or RF off (`AT+CFUN=0`/`4`) with a wake timer, not CSCLK
 sleep with PPP. PSM/eDRX need network support and do not fit an always-on MQTT link.
 
-ESP32 side (ESP-IDF docs, not measured): automatic light sleep does not fit while PPP runs, because UART1 cannot receive in
-light sleep and a UART wakeup loses the first bytes (ESP FAQ). Dynamic frequency scaling (`CONFIG_PM_ENABLE`, e.g. 80–240 MHz,
-no light sleep) is the only ESP-side saving compatible with PPP; deep sleep fits only a parked mode, where the modem is off too.
+ESP32 side: [hub, ESP32 host side](https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#esp32-host-side-from-esp-idf-docs-not-measured). Deep sleep fits only a parked mode, where the modem is off too.
 
 ## Registration checklist
 
@@ -140,7 +120,7 @@ RX: +CMQTTRXSTART / +CMQTTRXTOPIC / +CMQTTRXPAYLOAD / +CMQTTRXEND
 AT+CMQTTDISC=0,120 / AT+CMQTTREL=0 / AT+CMQTTSTOP
 ```
 
-Note: the URL is always `tcp://` even for TLS; TLS is selected by ACCQ's 3rd arg + SSLCFG.
+Error codes, the `tcp://` URL for TLS and the payload limit: [hub, modem-internal MQTT](https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#modem-internal-mqtt-over-tls-verified-on-hardware-2026-11-20).
 
 ### B. Modem MQTT — verified 2026-11-20 (fw B04, `tools/at_bridge`)
 
@@ -159,8 +139,7 @@ AT+CMQTTREL=0 / AT+CMQTTSTOP                 → OK, +CMQTTSTOP: 0
 
 This proves modem TLS 1.2 with SNI and the MQTT handshake reach Mosquitto, the same proof as `ppp_smoke`'s CONNACK 5.
 Not tested: SUB/PUB, the client-certificate listener 8884 (`AT+CSSLCFG="clientcert"`/`"clientkey"`), 4 KB firmware chunks
-(the URC path splits payloads into `+CMQTTRXPAYLOAD` parts; the AT manual limits a payload to 10240 bytes).
-`AT+CMQTTSTART=?` returns ERROR (no test form).
+(the URC path splits payloads into `+CMQTTRXPAYLOAD` parts).
 
 ### Recommendation: no modem-MQTT fallback
 

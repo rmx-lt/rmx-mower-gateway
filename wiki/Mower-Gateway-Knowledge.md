@@ -2,7 +2,7 @@
 
 Start here. Facts marked "verified" were measured on the real board on the date given. Without a date, the date is 2026-10-19. Pages about the modem bridge firmware (Architecture, Tools, Board-Hardware) are current. The pages SIM7600, PPP and Sources keep modem and board facts that were measured with the earlier full gateway (tag `gateway-full-final`). They stay true for the modem and the board.
 
-Reusable board and chip facts (T-SIM7600 header pinout, free GPIOs, the ESP32-P4 board) live in the private ESP knowledge hub `jRmx0/esp-knowledge` (local `C:\Repos\esp-knowledge`, read its `INDEX.md`). Put new board or chip facts there; gateway-specific knowledge stays on these `Mower-Gateway-*` pages.
+Hardware facts true in any project (the T-SIM7600 board, the SIM7600 modem) live in the public ESP knowledge hub [esp-knowledge](https://github.com/jRmx0/esp-knowledge) (local `C:\Repos\esp-knowledge`, read its `INDEX.md`). Put new board or chip facts there and link them in the form `https://github.com/jRmx0/esp-knowledge/blob/main/<file>.md#<section-anchor>`; never copy them. These `Mower-Gateway-*` pages keep what the gateway chose and verified.
 
 The gateway is the modem bridge ([Mower-Gateway](Mower-Gateway)), built and tested on the board. The earlier full gateway (LTE, MQTT, OTA, identity on this ESP32) and its pages `Mower-Gateway-Plan` and `Mower-Gateway-Server-Contract` are at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final/wiki).
 
@@ -10,7 +10,7 @@ The gateway is the modem bridge ([Mower-Gateway](Mower-Gateway)), built and test
 
 | # | Page | Read it when you need… |
 |---|---|---|
-| 01 | [Mower-Gateway-Board-Hardware](Mower-Gateway-Board-Hardware) | pins, DIP switch, power, antennas, flash/PSRAM size, flashing tips |
+| 01 | [Mower-Gateway-Board-Hardware](Mower-Gateway-Board-Hardware) | links to the hub board facts, our DIP setting, the bridge link to the autopilot |
 | 02 | [Mower-Gateway-SIM7600](Mower-Gateway-SIM7600) | modem firmware, power sequence, registration, AT commands, modem-internal TLS/MQTT (verified; no fallback), modem sleep and power saving |
 | 03 | [Mower-Gateway-ESP-IDF-Environment](Mower-Gateway-ESP-IDF-Environment) | toolchain paths, build/flash commands, `sdkconfig.defaults` and partitions of the bridge |
 | 04 | [Mower-Gateway-PPP](Mower-Gateway-PPP) | esp_modem + PPP (now on the autopilot): correct DTE config, startup sequence, pause-PPP vs CMUX (bench), robustness |
