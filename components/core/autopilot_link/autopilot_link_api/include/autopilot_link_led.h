@@ -8,7 +8,7 @@
 /** Handles LED_SET. Runs in the link's RX task: return quickly, never block. */
 typedef void (*autopilot_link_led_handler_t)(bool on, void *ctx);
 
-/** Open the bridge link and the control channel. Safe to call twice. */
+/** Take the control channel; it sends after autopilot_link_init. Safe to call twice. */
 esp_err_t autopilot_link_led_init(void);
 
 /** Set the handler of LED_SET. Until it is set, the link drops LED_SET. */

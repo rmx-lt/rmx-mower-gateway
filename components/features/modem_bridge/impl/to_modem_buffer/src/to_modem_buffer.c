@@ -22,9 +22,6 @@
 #define BUFFER_BYTES 8192
 #define CHUNK_BYTES 256     /* 22 ms on UART1 */
 #define WDT_PERIOD_MS 500   /* the task wakes at least this often to feed the watchdog */
-/* The values of concurrency.yaml. */
-#define TASK_PRIORITY 11
-#define TASK_STACK 3072
 
 static const char *TAG = "to_modem";
 
@@ -75,10 +72,13 @@ static void to_modem_task(void *arg)
     }
 }
 
-esp_err_t modem_bridge_init(void)
+esp_err_t modem_bridge_init(const modem_bridge_tasks_t *tasks)
 {
     if (s.started) {
         return ESP_OK;
+    }
+    if (tasks == NULL) {
+        return ESP_ERR_INVALID_ARG;
     }
     esp_err_t err = modem_data_driver_open();
     if (err == ESP_OK) {
@@ -92,10 +92,11 @@ esp_err_t modem_bridge_init(void)
     }
     s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf);
     s.buf = xStreamBufferCreate(BUFFER_BYTES, 1);
-    if (s.buf == NULL || xTaskCreate(to_modem_task, "to_modem", TASK_STACK, NULL, TASK_PRIORITY, NULL) != pdPASS) {
+    if (s.buf == NULL ||
+        xTaskCreate(to_modem_task, "to_modem", tasks->to_modem_stack, NULL, tasks->to_modem_priority, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM; /* shortcut: a failed start leaves its buffer behind: no close, no recovery owner yet */
     }
-    err = to_autopilot_buffer_start();
+    err = to_autopilot_buffer_start(tasks->to_autopilot_priority, tasks->to_autopilot_stack);
     if (err == ESP_OK) {
         err = autopilot_link_data_in_set_receiver(on_modem_bytes, NULL); /* last: bytes from before are lost (§14.5) */
     }

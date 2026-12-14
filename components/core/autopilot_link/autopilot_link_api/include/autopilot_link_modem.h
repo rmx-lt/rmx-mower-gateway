@@ -32,7 +32,7 @@ typedef struct {
     autopilot_link_modem_status_get_t status_get;
 } autopilot_link_modem_handlers_t;
 
-/** Open the bridge link and the control channel. Safe to call twice. */
+/** Take the control channel; it sends after autopilot_link_init. Safe to call twice. */
 esp_err_t autopilot_link_modem_init(void);
 
 /** Set the handlers of the modem commands; the link copies the struct. Until they are set, the link drops the commands. */

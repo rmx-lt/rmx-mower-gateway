@@ -14,9 +14,6 @@
 
 #define CHUNK_BYTES 512     /* 44 ms of the modem UART; the link splits it into frames */
 #define WDT_PERIOD_MS 500   /* the task wakes at least this often to feed the watchdog */
-/* The values of concurrency.yaml. */
-#define TASK_PRIORITY 11
-#define TASK_STACK 3072
 
 static bool s_started; /* shortcut: not safe if two tasks start at once; main starts in order */
 
@@ -42,7 +39,7 @@ static void to_autopilot_task(void *arg)
     }
 }
 
-esp_err_t to_autopilot_buffer_start(void)
+esp_err_t to_autopilot_buffer_start(uint32_t task_priority, uint32_t task_stack)
 {
     if (s_started) {
         return ESP_OK;
@@ -54,7 +51,7 @@ esp_err_t to_autopilot_buffer_start(void)
     if (err != ESP_OK) {
         return err;
     }
-    if (xTaskCreate(to_autopilot_task, "to_autopilot", TASK_STACK, NULL, TASK_PRIORITY, NULL) != pdPASS) {
+    if (xTaskCreate(to_autopilot_task, "to_autopilot", task_stack, NULL, task_priority, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     s_started = true;

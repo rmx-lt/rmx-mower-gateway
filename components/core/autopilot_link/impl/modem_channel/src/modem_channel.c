@@ -34,8 +34,7 @@ static void on_modem_frame(const uint8_t *payload, size_t len, void *ctx)
 
 esp_err_t autopilot_link_data_in_init(void)
 {
-    esp_err_t err = framing_open();
-    return err == ESP_OK ? framing_ioctl_set_receiver(FRAMING_CHANNEL_MODEM, on_modem_frame, NULL) : err;
+    return framing_ioctl_set_receiver(FRAMING_CHANNEL_MODEM, on_modem_frame, NULL);
 }
 
 esp_err_t autopilot_link_data_in_set_receiver(autopilot_link_data_in_receiver_t receiver, void *ctx)
@@ -49,7 +48,7 @@ esp_err_t autopilot_link_data_in_set_receiver(autopilot_link_data_in_receiver_t 
 
 esp_err_t autopilot_link_data_out_init(void)
 {
-    return framing_open();
+    return ESP_OK; /* nothing to take: autopilot_link_init opens the link */
 }
 
 esp_err_t autopilot_link_data_out_send(const uint8_t *data, size_t len, uint32_t timeout_ms, size_t *sent)

@@ -7,7 +7,7 @@
 /*
  * Frames on UART2 (wiki Mower-Protocol §14.1): COBS(channel | payload | CRC-16), then 0x00.
  * One RX task checks the frames and drops bad ones; one TX task sends control frames before modem frames.
- * No close yet: no component owns recovery.
+ * autopilot_link_init (autopilot_link.h) opens it. No close yet: no component owns recovery.
  */
 
 #define FRAMING_PAYLOAD_MAX 251 /**< largest payload of one frame */
@@ -21,12 +21,9 @@ typedef enum {
 /** Receives the payload of one checked frame of its channel. Runs in the RX task: return quickly, never block. */
 typedef void (*framing_receiver_t)(const uint8_t *payload, size_t len, void *ctx);
 
-/** Open UART2 (921600 8N1, no RTS/CTS) and start the RX and TX tasks. Safe to call twice. */
-esp_err_t framing_open(void);
-
 /**
  * Queue one frame of `len` bytes (1 to FRAMING_PAYLOAD_MAX) on `channel`. Blocks up to `timeout_ms` for queue space;
- * ESP_ERR_TIMEOUT when there is none.
+ * ESP_ERR_TIMEOUT when there is none, ESP_ERR_INVALID_STATE before the open.
  */
 esp_err_t framing_write(framing_channel_t channel, const uint8_t *payload, size_t len, uint32_t timeout_ms);
 
