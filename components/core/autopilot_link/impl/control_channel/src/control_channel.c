@@ -13,6 +13,10 @@
 #include "control_message.h"
 #include "framing.h"
 
+/* The pure codec has no ESP-IDF header, so it repeats these values: the build fails if the copies drift. */
+_Static_assert(AUTOPILOT_LINK_MODEM_PIN_PWRKEY == 1 && AUTOPILOT_LINK_MODEM_PIN_FLIGHT == 2 && AUTOPILOT_LINK_MODEM_PIN_DTR == 3,
+               "control_message_decode accepts the pins 1 to 3");
+
 /* A control frame waits at most this long for queue space. The RX task also sends (on STATUS_GET), so it is short. */
 #define SEND_TIMEOUT_MS 10
 

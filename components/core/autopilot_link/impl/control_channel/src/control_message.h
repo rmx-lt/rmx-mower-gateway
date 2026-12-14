@@ -24,7 +24,7 @@ typedef enum {
 /** A message from the autopilot. Only the fields of its type are set. */
 typedef struct {
     control_msg_type_t type;
-    uint8_t pin;  /**< PIN_SET: 1 PWRKEY, 2 FLIGHT, 3 DTR (values of autopilot_link_modem_pin_t) */
+    uint8_t pin;  /**< PIN_SET: 1 PWRKEY, 2 FLIGHT, 3 DTR (values of autopilot_link_modem_pin_t; control_channel.c checks them) */
     bool high;    /**< PIN_SET and LED_SET: the level */
     uint16_t ms;  /**< PWRKEY_PULSE: 1 to 5000 */
 } control_msg_t;
