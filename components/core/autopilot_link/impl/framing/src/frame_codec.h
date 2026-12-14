@@ -7,7 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define FRAME_CHANNEL_MODEM 0x01   /* same values as framing_channel_t in framing.h */
+#define FRAME_CHANNEL_MODEM 0x01   /* same values as framing_channel_t in framing.h; framing.c checks them */
 #define FRAME_CHANNEL_CONTROL 0x02
 #define FRAME_PAYLOAD_MAX 251      /* same as FRAMING_PAYLOAD_MAX */
 #define FRAME_RAW_MAX 254          /* channel + payload + CRC before COBS */

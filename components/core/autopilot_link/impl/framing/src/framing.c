@@ -14,6 +14,11 @@
 #include "frame_codec.h"
 #include "framing.h"
 
+/* The pure codec has no ESP-IDF header, so it repeats these values: the build fails if the copies drift. */
+_Static_assert(FRAME_CHANNEL_MODEM == FRAMING_CHANNEL_MODEM && FRAME_CHANNEL_CONTROL == FRAMING_CHANNEL_CONTROL &&
+                   FRAME_PAYLOAD_MAX == FRAMING_PAYLOAD_MAX,
+               "frame_codec.h and framing.h differ");
+
 #define BRIDGE_UART UART_NUM_2
 #define BRIDGE_TX_GPIO 23
 #define BRIDGE_RX_GPIO 19
