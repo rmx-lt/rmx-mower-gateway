@@ -47,6 +47,8 @@ The code is grouped in three features and one core group (`manifest/features.yam
 
 The workflow `.github/workflows/espstack.yml` calls the reusable espstack workflow (`jRmx0/plugins/.github/workflows/espstack.yml@development`, from the plugins repo where espstack lives in `plugins/espstack/`) on every PR, so it always runs the newest checks. `check_architecture.py` compares the code with the manifest. A component with no `.c` file is `missing`, which passes. A violation fails the run: for example an include of a header that the component does not list in `uses`, a header the manifest does not declare, or a function name against the rules. The run prints `12 of 12 components have code, 0 violations`. The check is not a required check yet.
 
+`.espstack/plugin-version` holds the espstack version that the gateway follows, one line (0.1.41 since rmx-mower-gateway#164). When the plugin is newer, `/espstack:esp-mode` runs the playbook `arch-upgrade` before any other work: the six checks, a review of the rules against the manifest and the code, the CI caller, the build and the host tests, then the new stamp.
+
 ## 5. Bridge link
 
 The frames, the channels, the control messages, flow control and the start notice are in [Mower-Protocol §14](Mower-Protocol#14-bridge-link-uart). Both firmwares build against that section.
