@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include "esp_err.h"
+#include "esp_log.h"
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -9,6 +10,8 @@
 
 #define CHUNK_BYTES 512
 #define WDT_PERIOD_MS 500
+
+static const char *TAG = "to_autopilot";
 
 static bool s_started;
 
@@ -29,6 +32,7 @@ static void to_autopilot_task(void *arg)
             done += sent;
             esp_task_wdt_reset();
             if (err != ESP_OK && err != ESP_ERR_TIMEOUT) {
+                ESP_LOGE(TAG, "%u byte(s) from the modem lost: %s", (unsigned)(len - done), esp_err_to_name(err));
                 break; /* the link is not open: a retry would spin */
             }
         }

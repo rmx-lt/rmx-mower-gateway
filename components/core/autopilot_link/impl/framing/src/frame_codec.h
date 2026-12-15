@@ -8,8 +8,10 @@
 #define FRAME_CHANNEL_MODEM 0x01
 #define FRAME_CHANNEL_CONTROL 0x02
 #define FRAME_PAYLOAD_MAX 251
-#define FRAME_RAW_MAX 254
-#define FRAME_WIRE_MAX 256
+#define FRAME_RAW_SIZE(payload_len) (1 + (payload_len) + 2)            /* channel, payload, CRC-16 */
+#define FRAME_WIRE_SIZE(payload_len) (FRAME_RAW_SIZE(payload_len) + 2) /* one COBS byte, the closing 0x00 */
+#define FRAME_RAW_MAX FRAME_RAW_SIZE(FRAME_PAYLOAD_MAX)
+#define FRAME_WIRE_MAX FRAME_WIRE_SIZE(FRAME_PAYLOAD_MAX)
 
 uint16_t frame_crc16(const uint8_t *data, size_t len);
 
