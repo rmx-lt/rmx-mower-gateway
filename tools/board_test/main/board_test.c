@@ -84,7 +84,6 @@ static void test_pins(void)
             vTaskDelay(pdMS_TO_TICKS(500));
             modem_operation_driver_read(&l);
         }
-        vTaskDelay(pdMS_TO_TICKS(15000));
     } else {
         ESP_LOGI(TAG, "the modem was on at the reset and stayed on");
     }
@@ -179,9 +178,34 @@ static void test_link_loopback(void)
     check("the control frame is not last (control frames go first)", s_control_pos >= 0 && s_control_pos < 8);
 }
 
+/* STATUS is high about 70 ms after the power-on, but the modem answers AT only about 19 s after it:
+ * https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07 */
+static bool wait_at_ready(void)
+{
+    const TickType_t start = xTaskGetTickCount();
+    while (xTaskGetTickCount() - start < pdMS_TO_TICKS(30000)) {
+        uint8_t reply[256];
+        size_t len = 0, n;
+        modem_data_driver_tx_write((const uint8_t *)"AT\r\n", 4);
+        while (len < sizeof reply && modem_data_driver_rx_read(reply + len, sizeof reply - len, &n, 500) == ESP_OK) {
+            len += n;
+            if (memmem(reply, len, "OK\r\n", 4) != NULL) {
+                ESP_LOGI(TAG, "the modem answers AT after %u ms", (unsigned)pdTICKS_TO_MS(xTaskGetTickCount() - start));
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 static void test_modem_to_link(void)
 {
     check("modem_data_driver_open", modem_data_driver_open() == ESP_OK && modem_data_driver_open() == ESP_OK);
+    bool ready = wait_at_ready();
+    check("the modem answers AT within 30 s", ready);
+    if (!ready) {
+        return;
+    }
     uint8_t scratch[256];
     size_t n;
     while (modem_data_driver_rx_read(scratch, sizeof scratch, &n, 50) == ESP_OK) {

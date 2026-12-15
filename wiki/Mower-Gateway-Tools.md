@@ -103,7 +103,7 @@ Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml
 - A write of 20 ms to PWRKEY, and short writes to FLIGHT and DTR, read back at the pad (the pins are `GPIO_MODE_INPUT_OUTPUT`) and leave STATUS high.
 - UART2 (`framing`) runs in the UART's internal loopback (`uart_set_loop_back`), so the frames the gateway sends come back through its own RX task, without a second serial port. 600 bytes through `autopilot_link_data_out_send` come back in order, split in three frames. Modem bytes read from UART1 (`AT`) go out as modem frames and come back unchanged. Of 8 modem frames and then 1 control frame queued together, the control frame arrives second, not last.
 - `framing_rx` and `framing_tx` (3072-byte stacks) use about 850 and 1200 bytes. Both are on the task watchdog.
-- The modem needs 10 to 15 s after a power-on before it answers `AT`.
+- Before the modem UART checks, the test sends `AT` until the modem answers `OK`, 30 s at most. STATUS high does not mean that the modem answers ([power on and off](https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07)). Verified on the board 2026-12-15 with the modem on, off, and still booting at the reset ([rmx-mower-gateway#178](https://github.com/rmx-lt/rmx-mower-gateway/issues/178)).
 
 ## Board check with a mocked autopilot
 
