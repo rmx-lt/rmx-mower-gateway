@@ -6,7 +6,6 @@
 #define MODEM_UART UART_NUM_1
 #define MODEM_TX_GPIO 27
 
-/* app_main of main/main.c, renamed by CMakeLists.txt */
 void gateway_app_main(void);
 
 void app_main(void)

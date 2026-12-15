@@ -22,7 +22,6 @@
 #define LINK_US(n) ((int64_t)(n) * 10000000 / LINK_BAUD)
 #define MODEM_US(n) ((int64_t)(n) * 10000000 / MODEM_BAUD)
 
-/* The bits of STATUS */
 #define ST_MODEM 0x01
 #define ST_PWRKEY 0x02
 #define ST_FLIGHT 0x04
@@ -55,7 +54,7 @@ static unsigned s_control_in, s_control_out;
 static uint8_t s_m[20480];
 static size_t s_m_len;
 
-#define LINES 256          /* frames that can be on the way: more than the gateway's buffers hold */
+#define LINES 512
 #define HIST_STEP_US 10
 #define HIST_STEPS 5000
 
@@ -141,14 +140,13 @@ static int64_t now_ms(void)
     return esp_timer_get_time() / 1000;
 }
 
-/* Returns the calculated time at which the last byte is on the wire. */
 static int64_t send_wire(const uint8_t *wire, size_t len)
 {
-    static int64_t free_at;
+    static int64_t wire_end_us;
     int64_t now = esp_timer_get_time();
-    free_at = (now > free_at ? now : free_at) + LINK_US(len);
+    wire_end_us = (now > wire_end_us ? now : wire_end_us) + LINK_US(len);
     uart_write_bytes(LINK_UART, wire, len);
-    return free_at;
+    return wire_end_us;
 }
 
 static int64_t send_frame(uint8_t channel, const uint8_t *payload, size_t len)

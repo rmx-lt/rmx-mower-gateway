@@ -19,7 +19,7 @@ Offline alternative: `override_path: "C:/Repos/esp-protocols/components/esp_mode
 
 ### Build / flash with idf.py (PowerShell, fallback)
 
-PlatformIO is the main tool for the gateway firmware (`pio run -e gateway`, see [Mower-Gateway-Tools](Mower-Gateway-Tools#platformio-build-the-main-tool)). `idf.py` builds the tools `board_test`, `bridge_mock`, `at_bridge` and `ppp_smoke`, and is a fallback for the gateway.
+PlatformIO is the main tool for the gateway firmware (`pio run -e gateway`, see [Mower-Gateway-Tools](Mower-Gateway-Tools#platformio-build-the-main-tool)). `idf.py` builds the tools `board_test`, `bridge_mock`, `wire_test`, `wire_loopback`, `at_bridge` and `ppp_smoke`, and is a fallback for the gateway.
 
 ```powershell
 . C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1

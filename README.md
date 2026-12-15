@@ -41,7 +41,7 @@ components/
 test/               host tests (Unity) of the pure logic: frame codec, control messages, flow thresholds
 tools/              board_test (drivers and UART2 loopback on the board), bridge_mock (gateway with a fake
                     autopilot on the board), at_bridge (AT console firmware), at_session.py (AT script),
-                    ppp_smoke (PPP test), serial_log.py (read the log)
+                    wire_test and wire_loopback (the real wire to the autopilot), ppp_smoke (PPP test), serial_log.py (read the log)
 .github/workflows/  build (pio run -e gateway), host-tests (pio test -e native), espstack, wiki-check
 ```
 
