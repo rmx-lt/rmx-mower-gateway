@@ -18,6 +18,7 @@ typedef enum {
     CONTROL_MSG_RESUME = 0x08,
 } control_msg_type_t;
 
+/** Read only the fields of `type`: the others are not set. */
 typedef struct {
     control_msg_type_t type;
     uint8_t pin;

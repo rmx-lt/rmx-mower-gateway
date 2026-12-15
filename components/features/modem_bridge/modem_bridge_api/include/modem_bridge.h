@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "esp_err.h"
 
+/** Stacks in bytes. */
 typedef struct {
     uint32_t to_modem_priority;
     uint32_t to_modem_stack;

@@ -17,6 +17,8 @@ void app_main(void)
         .to_modem_priority = TASK_TO_MODEM_PRIORITY, .to_modem_stack = TASK_TO_MODEM_STACK,
         .to_autopilot_priority = TASK_TO_AUTOPILOT_PRIORITY, .to_autopilot_stack = TASK_TO_AUTOPILOT_STACK};
 
+    /* Call every init from this one task: two at once are not safe. A failed one restarts the chip, which frees what
+     * the init took. */
     ESP_ERROR_CHECK(autopilot_link_init(&link));
     ESP_ERROR_CHECK(modem_control_init(TASK_MODEM_CONTROL_PRIORITY, TASK_MODEM_CONTROL_STACK));
     ESP_ERROR_CHECK(modem_bridge_init(&bridge));

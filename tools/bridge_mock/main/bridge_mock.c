@@ -13,6 +13,7 @@
 #include "autopilot_link_status.h"
 #include "fake_framing.h"
 
+/* app_main of main/main.c, renamed by CMakeLists.txt */
 void gateway_app_main(void);
 
 #define PWRKEY_GPIO 4
@@ -212,7 +213,7 @@ static void check_pulse(uint16_t ms, bool send_during, bool modem_on)
 {
     fake_frame_t stale;
     while (next_control(&stale, 50)) {
-    }
+    } /* a STATUS left from wait_modem would count as sent during the pulse */
     CONTROL(MSG_PWRKEY_PULSE, (uint8_t)(ms & 0xFF), (uint8_t)(ms >> 8));
     int64_t t0 = esp_timer_get_time(), rise = -1, fall = -1, status_at = -1;
     int frames_during = 0, status = -1, rises = 0;
@@ -235,8 +236,9 @@ static void check_pulse(uint16_t ms, bool send_during, bool modem_on)
         fake_frame_t f;
         if (fake_framing_take(FRAMING_CHANNEL_CONTROL, &f, 0)) {
             if (fall < 0 && rise >= 0 && !gpio_get_level(PWRKEY_GPIO)) {
-                fall = esp_timer_get_time();
+                fall = esp_timer_get_time(); /* the pad fell between the read above and this frame */
             }
+            /* The modem can start while PWRKEY is still high, so this STATUS is allowed during the pulse. */
             bool input_change = f.len == 2 && f.data[0] == MSG_STATUS && ((f.data[1] & ST_MODEM) != 0) != modem_on;
             if (input_change) {
                 modem_on = !modem_on;
@@ -307,9 +309,10 @@ static void check_at(void)
               memcmp(s_m + s_m_len - 6, "\r\nOK\r\n", 6) == 0);
     log_ati_line("Model: ");
     log_ati_line("Revision: ");
-    s_m_len = 0;
+    s_m_len = 0; /* ATI also returns the IMEI */
 }
 
+/* Never holds "\r", "OK" or "+CFTRANTX", which the checks search for: printable, and each byte is 7 above the last. */
 static uint8_t pattern_byte(size_t i)
 {
     return (uint8_t)('!' + (i * 7) % 94);
@@ -389,6 +392,7 @@ static void check_flow(void)
         size_t n = total - sent;
         n = n < FRAMING_PAYLOAD_MAX ? n : FRAMING_PAYLOAD_MAX;
         if (paused) {
+            /* the most the autopilot can send after a PAUSE (wiki Mower-Protocol §14.4) */
             n = n < 1024 - after ? n : 1024 - after;
         }
         if (n > 0) {
@@ -403,7 +407,7 @@ static void check_flow(void)
                 max_after = after > max_after ? after : max_after;
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(3));
+        vTaskDelay(pdMS_TO_TICKS(3)); /* about the link's rate: a full frame takes 2.8 ms */
     }
     ESP_LOGI(TAG, "flow: %u bytes in %d ms, %d PAUSE (first after %u bytes), %d RESUME, up to %u bytes after PAUSE",
              (unsigned)sent, (int)(now_ms() - start), pauses, (unsigned)first_pause_at, resumes, (unsigned)max_after);
@@ -492,5 +496,6 @@ static void autopilot_mock(void *arg)
 void app_main(void)
 {
     gateway_app_main();
+    /* The priority of framing_rx, because the mock calls the receivers in its place. */
     xTaskCreate(autopilot_mock, "autopilot_mock", 8192, NULL, 12, NULL);
 }

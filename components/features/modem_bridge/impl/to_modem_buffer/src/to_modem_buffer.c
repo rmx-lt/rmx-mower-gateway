@@ -12,6 +12,7 @@
 #include "modem_data_driver_tx.h"
 #include "to_autopilot_buffer.h"
 
+/* RESUME goes out at half: 4096 bytes are 355 ms of the modem UART, the time the autopilot has to send again. */
 #define BUFFER_BYTES 8192
 #define CHUNK_BYTES 256
 #define WDT_PERIOD_MS 500
@@ -22,7 +23,7 @@ static struct {
     bool started;
     StreamBufferHandle_t buf; /* FreeRTOS stream buffers are safe only with one writer and one reader */
     StaticSemaphore_t lock_buf;
-    SemaphoreHandle_t lock;
+    SemaphoreHandle_t lock; /* two tasks read and report the free space: one step, so the reports keep their order */
     uint32_t dropped;
 } s;
 
@@ -31,7 +32,7 @@ static uint32_t report_free(size_t lost)
     xSemaphoreTake(s.lock, portMAX_DELAY);
     s.dropped += lost;
     uint32_t dropped = s.dropped;
-    flow_control_update(xStreamBufferSpacesAvailable(s.buf));
+    flow_control_update(xStreamBufferSpacesAvailable(s.buf)); /* a failed send is decided again at the next update */
     xSemaphoreGive(s.lock);
     return dropped;
 }

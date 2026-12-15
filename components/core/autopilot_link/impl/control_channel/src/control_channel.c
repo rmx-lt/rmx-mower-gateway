@@ -12,11 +12,12 @@
 _Static_assert(AUTOPILOT_LINK_MODEM_PIN_PWRKEY == 1 && AUTOPILOT_LINK_MODEM_PIN_FLIGHT == 2 && AUTOPILOT_LINK_MODEM_PIN_DTR == 3,
                "control_message_decode accepts the pins 1 to 3");
 
+/* Short: the link's RX task also sends (PAUSE, STATUS), and while it waits it reads no frame. */
 #define SEND_TIMEOUT_MS 10
 
 static struct {
     StaticSemaphore_t lock_buf;
-    SemaphoreHandle_t lock;
+    SemaphoreHandle_t lock; /* held while STATUS is sent: two tasks report, and the frames must keep their order */
     uint8_t status;
     autopilot_link_modem_handlers_t modem;
     void *modem_ctx;
