@@ -71,10 +71,10 @@ size_t frame_encode(uint8_t channel, const uint8_t *payload, size_t len, uint8_t
     uint16_t crc = frame_crc16(raw, 1 + len);
     raw[1 + len] = (uint8_t)crc;
     raw[2 + len] = (uint8_t)(crc >> 8);
-    if (cap < len + 5) {
+    if (cap < FRAME_WIRE_SIZE(len)) {
         return 0;
     }
-    size_t n = frame_cobs_encode(raw, len + 3, out);
+    size_t n = frame_cobs_encode(raw, FRAME_RAW_SIZE(len), out);
     out[n++] = 0x00;
     return n;
 }
@@ -109,7 +109,7 @@ frame_result_t frame_deframer_push(frame_deframer_t *d, uint8_t byte, frame_t *o
     if (raw_len < 0) {
         return FRAME_ERR_COBS;
     }
-    if (raw_len < 4 || raw_len > FRAME_RAW_MAX) {
+    if (raw_len < FRAME_RAW_SIZE(1) || raw_len > FRAME_RAW_MAX) {
         return FRAME_ERR_LENGTH;
     }
     size_t body = (size_t)raw_len - 2;

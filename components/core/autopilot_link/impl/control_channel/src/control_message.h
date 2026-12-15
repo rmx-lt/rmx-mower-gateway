@@ -28,7 +28,7 @@ typedef struct {
 
 bool control_message_decode(const uint8_t *payload, size_t len, control_msg_t *out);
 
-size_t control_message_encode_started(uint8_t *out);
-size_t control_message_encode_status(uint8_t levels, uint8_t *out);
-size_t control_message_encode_pause(uint8_t *out);
-size_t control_message_encode_resume(uint8_t *out);
+size_t control_message_encode_started(uint8_t out[CONTROL_MESSAGE_MAX]);
+size_t control_message_encode_status(uint8_t levels, uint8_t out[CONTROL_MESSAGE_MAX]);
+size_t control_message_encode_pause(uint8_t out[CONTROL_MESSAGE_MAX]);
+size_t control_message_encode_resume(uint8_t out[CONTROL_MESSAGE_MAX]);
