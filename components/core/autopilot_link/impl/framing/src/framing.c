@@ -22,7 +22,7 @@ _Static_assert(FRAME_CHANNEL_MODEM == FRAMING_CHANNEL_MODEM && FRAME_CHANNEL_CON
 /* The autopilot sends up to 92 KB/s: the ring gives framing_rx 44 ms to run, the UART's 128-byte FIFO alone 1.4 ms. */
 #define RX_RING_BYTES 4096
 #define TX_RING_BYTES 1024
-#define QUEUE_FRAMES 8 /* per channel: 22 ms of the link, 2.8 ms for each full frame */
+#define QUEUE_FRAMES 8 /* per channel: 8 full frames are 22 ms of the link */
 #define WDT_PERIOD_MS 500
 #define LOG_PERIOD_MS 1000
 

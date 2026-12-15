@@ -309,7 +309,7 @@ static void check_at(void)
               memcmp(s_m + s_m_len - 6, "\r\nOK\r\n", 6) == 0);
     log_ati_line("Model: ");
     log_ati_line("Revision: ");
-    s_m_len = 0; /* ATI also returns the IMEI */
+    s_m_len = 0; /* drop the rest of ATI: it can hold the IMEI */
 }
 
 /* Never holds "\r", "OK" or "+CFTRANTX", which the checks search for: printable, and each byte is 7 above the last. */

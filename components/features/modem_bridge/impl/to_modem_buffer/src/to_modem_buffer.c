@@ -12,7 +12,7 @@
 #include "modem_data_driver_tx.h"
 #include "to_autopilot_buffer.h"
 
-/* RESUME goes out at half: 4096 bytes are 355 ms of the modem UART, the time the autopilot has to send again. */
+/* RESUME goes out at half: 4096 bytes are 355 ms of the modem UART, so it does not run dry before more arrive. */
 #define BUFFER_BYTES 8192
 #define CHUNK_BYTES 256
 #define WDT_PERIOD_MS 500

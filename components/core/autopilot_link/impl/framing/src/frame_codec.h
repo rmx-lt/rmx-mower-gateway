@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Copies of the values in framing.h, which needs ESP-IDF: the host tests build this codec without it. */
+/* The channels and FRAME_PAYLOAD_MAX copy framing.h, which needs ESP-IDF: the host tests build this codec without it. */
 #define FRAME_CHANNEL_MODEM 0x01
 #define FRAME_CHANNEL_CONTROL 0x02
 #define FRAME_PAYLOAD_MAX 251
