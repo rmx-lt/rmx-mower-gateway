@@ -20,6 +20,7 @@ def main():
     seconds = float(args[1]) if len(args) > 1 else 60
     s = serial.Serial(port, 115200, timeout=0.2)
     s.dtr = False
+    s.rts = False  # native USB (ESP32-P4): both low clears the download mode flag, so the reset boots the app
     s.rts = True
     time.sleep(0.1)
     s.rts = False

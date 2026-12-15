@@ -6,8 +6,8 @@ directions. The other end is the autopilot (ESP32-P4, [rmx-mower-autopilot](http
 also sets the modem pins and the LED for the autopilot. The autopilot runs LTE, MQTT over TLS, NTRIP and OTA.
 ESP-IDF v6.1.
 
-The firmware is the built bridge: 12 components and `main/`, with host tests and two board checks. It is not
-verified on the real wire to the autopilot yet
+The firmware is the built bridge: 12 components and `main/`, with host tests and board checks. It is verified
+on the real wire to the autopilot board with a test program (2026-12-15), but not with the real autopilot firmware yet
 ([rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16)). The tag `gateway-full-final`
 keeps the earlier full gateway (LTE, MQTT, OTA) as an example only.
 
@@ -41,7 +41,7 @@ components/
 test/               host tests (Unity) of the pure logic: frame codec, control messages, flow thresholds
 tools/              board_test (drivers and UART2 loopback on the board), bridge_mock (gateway with a fake
                     autopilot on the board), at_bridge (AT console firmware), at_session.py (AT script),
-                    ppp_smoke (PPP test), serial_log.py (read the log)
+                    wire_test and wire_loopback (the real wire to the autopilot), ppp_smoke (PPP test), serial_log.py (read the log)
 .github/workflows/  build (pio run -e gateway), host-tests (pio test -e native), espstack, wiki-check
 ```
 

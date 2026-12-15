@@ -10,6 +10,8 @@ The full gateway's tools (`mqtt_cmd.ps1`, `mqtt_watch.ps1`, `provision_cert.ps1`
 | [`at_session.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/at_session.py) | Host script: resets the ESP, waits for `at_bridge`, sends AT commands, prints replies. |
 | [`board_test/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/board_test) | ESP-IDF app: builds the components without `main/` and tests the drivers and the bridge link on the board (see "Board test"). |
 | [`bridge_mock/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/bridge_mock) | ESP-IDF app: the real gateway firmware with a fake `framing` and a task that plays the autopilot (see "Board check with a mocked autopilot"). |
+| [`wire_test/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/wire_test) | ESP-IDF app for the ESP32-P4: plays the autopilot on the real wire to the gateway (see "Wire test"). |
+| [`wire_loopback/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/wire_loopback) | ESP-IDF app: the real gateway firmware with the modem UART in loopback, for the rate and delay checks of `wire_test`. |
 | [`serial_log.py`](https://github.com/rmx-lt/rmx-mower-gateway/blob/development/tools/serial_log.py) | Host script: resets the ESP and prints its log (`COM6 [seconds] [--until TEXT]`). It needs pyserial: PlatformIO's Python has it (`~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 70`, verified 2026-12-07). |
 | [`ppp_smoke/`](https://github.com/rmx-lt/rmx-mower-gateway/tree/development/tools/ppp_smoke) | ESP-IDF app: esp_modem PPP → HTTPS GET `app.rmx.lt/health` → MQTTS to `mqtt.rmx.lt:8883` with a fake login (expects CONNACK 5). The reference for the PPP code that now runs on the autopilot, not part of the bridge. |
 
@@ -73,7 +75,7 @@ while time.time() - t < 60:
 
 PlatformIO is the main tool for building and flashing the gateway firmware (`main/` and the components; owner's decision 2026-11-14). `idf.py` is a fallback for the same firmware (it writes `sdkconfig`, PlatformIO writes `sdkconfig.gateway`: two separate configs)
 and the only build for `tools/ppp_smoke` and `tools/at_bridge`. Both builds read `sdkconfig.defaults` and `partitions.csv`.
-The CI workflow `build.yml` runs `pio run -e gateway` on every PR and on each push to `development` (since rmx-mower-gateway#138). It caches `~/.platformio`. The other CI jobs: `host-tests` (`pio test -e native`), `espstack` (brief, manifest, records, diagrams, hub links and `check_architecture.py`) and `wiki-check`. The jobs `build`, `host-tests` and `espstack` do not run `tools/board_test` or `tools/bridge_mock`: they need the board.
+The CI workflow `build.yml` runs `pio run -e gateway` on every PR and on each push to `development` (since rmx-mower-gateway#138). It caches `~/.platformio`. The other CI jobs: `host-tests` (`pio test -e native`), `espstack` (brief, manifest, records, diagrams, hub links and `check_architecture.py`) and `wiki-check`. The jobs `build`, `host-tests` and `espstack` do not run `tools/board_test`, `tools/bridge_mock` or `tools/wire_test`: they need the board.
 
 ```powershell
 ~\.platformio\penv\Scripts\pio.exe run -e gateway            # build (first build ~13 min, downloads ~1.5-2 GB)
@@ -153,8 +155,69 @@ Back-to-back `AT` lines do not work for a flow test: at the full rate the modem 
 
 What the mock does not cover:
 
-- The real `framing` and UART2: the wire (GPIO23 and GPIO19 at 921600 baud), COBS, the CRC and the drop of damaged frames on the board, and control frames ahead of modem frames. The board test (`tools/board_test`, UART2 in its internal loopback) and the host tests of `frame_codec` cover these in part. The real wire moves to [rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16).
+- The real `framing` and UART2: the wire (GPIO23 and GPIO19 at 921600 baud), COBS, the CRC and the drop of damaged frames on the board, and control frames ahead of modem frames. The board test (`tools/board_test`, UART2 in its internal loopback) and the host tests of `frame_codec` cover these in part. The real wire is checked by `tools/wire_test` (see "Wire test").
 - The rate in both directions (NF-REQ-002) and the delay (NF-REQ-003). The mock's queue has no wire time, and the mock reads the modem frames only between its own steps.
 - PAUSE that travels on a wire: the mock sees PAUSE as soon as `framing_write` returns, and then sends 1024 bytes to stand for the delay.
 - The task watchdog of `framing_rx` and `framing_tx`: the fake has no tasks.
 
+## Wire test
+
+Verified on hardware 2026-12-15 ([rmx-mower-gateway#150](https://github.com/rmx-lt/rmx-mower-gateway/issues/150)). The results are at the end of this section. The test stands in for the autopilot: the real autopilot firmware is not checked yet ([rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16)).
+
+`tools/wire_test` runs on the autopilot board (ESP32-P4, chip revision v1.3) and plays the autopilot over the real wire: P4 GPIO32 to gateway GPIO19, gateway GPIO23 to P4 GPIO33, and a common ground. It compiles the gateway's own `frame_codec.c`. It finds out by itself which image the gateway runs, prints it as `mode:`, and runs the checks of that mode:
+
+| Gateway image | Mode | Checks |
+|---|---|---|
+| The gateway firmware | `modem` | STARTED, STATUS_GET, PIN_SET, LED_SET, damaged frames, PWRKEY_PULSE if the modem is off, flow control with a file of 12400 bytes |
+| `tools/wire_loopback` | `loopback` | STARTED, STATUS_GET, rate (NF-REQ-002), delay (NF-REQ-003) |
+
+`tools/wire_loopback` is the real components and the real `main/main.c`. After the start it detaches GPIO27 from the modem and puts the modem UART in its internal loopback. It never pulses PWRKEY.
+
+Build and flash (PowerShell, ESP-IDF v6.1 profile loaded):
+
+```powershell
+cd tools\wire_test
+idf.py set-target esp32p4   # first time only
+idf.py build
+idf.py -p COM8 flash
+cd ..\wire_loopback
+idf.py set-target esp32     # first time only
+idf.py build
+cd ..\..
+```
+
+Run it once for each gateway image:
+
+1. Flash the gateway with `~\.platformio\penv\Scripts\pio.exe run -e gateway -t upload` (modem mode), or with `idf.py -p COM6 -b 921600 flash` in `tools\wire_loopback` (loopback mode).
+2. Start the test in a first terminal. It resets the P4:
+   `~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM8 300 --until "failed)"`
+3. When it prints `RESET THE GATEWAY NOW`, run this in a second terminal within 60 s. It resets the gateway and shows its log:
+   `~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 240`
+
+The test prints `wire_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). After the loopback mode, flash the gateway firmware again.
+
+How it measures:
+
+- Rate: for 33 s the P4 sends a frame of 64 known bytes every 5560 us, which is 11510 bytes/s or 99.9 % of 115200 baud. The same bytes come back at the same time, with a STATUS_GET after every 16th frame. Every byte is compared with the byte sent. The rate of each direction must be at least 99 %. The test stays just below 100 % because the crystals of the two boards differ: above the gateway's own rate, bytes would pile up in it.
+- Delay: for each byte, the time at which it arrives at the P4, minus the calculated time at which a gateway without delay would have had it off the modem UART, minus the wire time of the frame that brings it back. The calculated time is the end of the frame on the link (10.85 us per byte), then 86.8 us for each byte on the modem UART. The test prints minimum, average, p99 and maximum, for 500 single bytes at idle and for every byte of the rate check.
+- The delay covers both directions together, because the loopback cannot separate them. It also holds the P4's own time to send and to read. So a maximum below 5 ms proves NF-REQ-003, and a maximum of 10 ms or more shows that it fails. A maximum between the two does not decide it.
+
+### Results, 2026-12-15
+
+Loopback mode, delay of both directions together in us. In every run, 384000 bytes went out and came back at 11510 bytes/s each way, with no byte lost or changed, 375 of 375 STATUS_GET answered and no damaged frame.
+
+| Gateway | Idle average / max | Load average / p99 / max | Result |
+|---|---|---|---|
+| Before the fix (`13ddea6`) | 1228 / 1283 | 5742 / 10860 / 11067 | FAIL |
+| After the fix (`14d02ee`), run 1 | 1221 / 1274 | 1180 / 1900 / 1971 | PASS |
+| After the fix, run 2 | 1224 / 1277 | 1179 / 1900 / 1961 | PASS |
+| After the fix, run 3 | 1222 / 1273 | 1181 / 1900 / 1973 | PASS |
+
+The cause was the receive threshold of the modem UART. With ESP-IDF's default of 120 bytes, the first byte of a batch waited 10.3 ms for the last in a steady stream. `modem_data_driver` now sets it to 16 bytes, which is 1.4 ms. So NF-REQ-002 and NF-REQ-003 hold.
+
+Modem mode: PASS, once before and twice after the fix.
+
+- STARTED arrives after a gateway reset. STATUS_GET, PIN_SET of FLIGHT and DTR, and LED_SET are each answered by the right STATUS.
+- The six bad frames get no answer and move no pin, and a STATUS_GET right after each one works. The gateway log counts five dropped frames. The sixth has an unknown message type in a good frame, so the control channel drops it without a log line.
+- PWRKEY_PULSE of 500 ms turns the modem on, and it answers `AT` 20 s later. Only the run before the fix did this: in the runs after it, the modem was already on.
+- Flow control at the full link speed: PAUSE comes after 9287 to 9538 bytes. The P4 sends 1024 bytes more and stops, and RESUME follows. The file of 12400 bytes reads back unchanged.
