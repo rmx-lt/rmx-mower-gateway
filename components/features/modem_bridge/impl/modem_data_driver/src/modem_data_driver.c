@@ -12,6 +12,8 @@
 /* The modem sends 11.5 KB/s and cannot be paused: the ring gives the to_autopilot task 355 ms to run. */
 #define RX_RING_BYTES 4096
 #define TX_RING_BYTES 2048
+/* 16 bytes are 1.4 ms of a steady stream: ESP-IDF's default of 120 holds the first byte back for 10 ms. */
+#define RX_FULL_THRESHOLD_BYTES 16
 
 static bool s_opened;
 
@@ -34,6 +36,9 @@ esp_err_t modem_data_driver_open(void)
     }
     if (err == ESP_OK) {
         err = uart_set_pin(MODEM_UART, MODEM_TX_GPIO, MODEM_RX_GPIO, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    }
+    if (err == ESP_OK) {
+        err = uart_set_rx_full_threshold(MODEM_UART, RX_FULL_THRESHOLD_BYTES);
     }
     if (err != ESP_OK) {
         uart_driver_delete(MODEM_UART);
