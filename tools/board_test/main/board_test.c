@@ -297,7 +297,11 @@ static bool wait_at_ready(void)
 
 static void test_modem_to_link(void)
 {
-    check("modem_data_driver_open twice", modem_data_driver_open() == ESP_OK && modem_data_driver_open() == ESP_OK);
+    bool opened = modem_data_driver_open() == ESP_OK && modem_data_driver_open() == ESP_OK;
+    check("modem_data_driver_open twice", opened);
+    if (!opened) {
+        return;
+    }
     bool ready = wait_at_ready();
     check("the modem answers AT within 30 s", ready);
     if (!ready) {
