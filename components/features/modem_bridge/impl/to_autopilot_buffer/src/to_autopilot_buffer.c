@@ -22,13 +22,14 @@ static void to_autopilot_task(void *arg)
         size_t len = 0;
         modem_data_driver_rx_read(chunk, sizeof chunk, &len, WDT_PERIOD_MS);
         size_t done = 0;
+        /* The modem cannot be paused: keep these bytes until the link takes them; the next wait in the UART's ring. */
         while (done < len) {
             size_t sent = 0;
             esp_err_t err = autopilot_link_data_out_send(chunk + done, len - done, WDT_PERIOD_MS, &sent);
             done += sent;
             esp_task_wdt_reset();
             if (err != ESP_OK && err != ESP_ERR_TIMEOUT) {
-                break;
+                break; /* the link is not open: a retry would spin */
             }
         }
     }

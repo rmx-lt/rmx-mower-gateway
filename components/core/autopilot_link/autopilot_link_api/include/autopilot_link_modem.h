@@ -27,7 +27,10 @@ typedef struct {
 /** Safe to call twice. */
 esp_err_t autopilot_link_modem_init(void);
 
-/** The link copies the struct. Until they are set, the link drops the commands. */
+/**
+ * Call autopilot_link_modem_init first. The link copies the struct. Until the handlers are set, the link drops
+ * PIN_SET and PWRKEY_PULSE, and answers STATUS_GET with the levels it holds.
+ */
 esp_err_t autopilot_link_modem_set_handlers(const autopilot_link_modem_handlers_t *handlers, void *ctx);
 
 esp_err_t autopilot_link_modem_send_started(void);

@@ -43,7 +43,7 @@ esp_err_t autopilot_link_data_in_set_receiver(autopilot_link_data_in_receiver_t 
 
 esp_err_t autopilot_link_data_out_init(void)
 {
-    return ESP_OK;
+    return ESP_OK; /* nothing to take: autopilot_link_init opens the link */
 }
 
 esp_err_t autopilot_link_data_out_send(const uint8_t *data, size_t len, uint32_t timeout_ms, size_t *sent)

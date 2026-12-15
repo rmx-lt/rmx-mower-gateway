@@ -12,5 +12,8 @@
 /** Safe to call twice. All levels start at 0. */
 esp_err_t autopilot_link_status_init(void);
 
-/** Set the bits under `mask` to those of `levels` in the STATUS byte the link holds, then send STATUS. */
+/**
+ * Set the bits under `mask` to those of `levels` in the STATUS byte the link holds, then send STATUS.
+ * Call autopilot_link_status_init first.
+ */
 esp_err_t autopilot_link_status_report(uint8_t mask, uint8_t levels);

@@ -1,6 +1,6 @@
 #pragma once
 
-/* Priorities chosen against the ESP-IDF system tasks:
+/* Stacks in bytes. Priorities chosen against the ESP-IDF system tasks:
  * https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-guides/performance/speed.html#task-priorities */
 
 #define TASK_FRAMING_RX_PRIORITY 12

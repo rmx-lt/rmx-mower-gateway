@@ -7,7 +7,7 @@
 
 static struct {
     StaticSemaphore_t lock_buf;
-    SemaphoreHandle_t lock;
+    SemaphoreHandle_t lock; /* held during the send: two tasks call update; PAUSE and RESUME must keep their order */
     flow_threshold_t t;
     bool ready;
 } s;
