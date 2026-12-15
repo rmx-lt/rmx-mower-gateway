@@ -42,26 +42,26 @@ bool control_message_decode(const uint8_t *p, size_t len, control_msg_t *out)
     return true;
 }
 
-size_t control_message_encode_started(uint8_t *out)
+size_t control_message_encode_started(uint8_t out[CONTROL_MESSAGE_MAX])
 {
     out[0] = CONTROL_MSG_STARTED;
     return 1;
 }
 
-size_t control_message_encode_status(uint8_t levels, uint8_t *out)
+size_t control_message_encode_status(uint8_t levels, uint8_t out[CONTROL_MESSAGE_MAX])
 {
     out[0] = CONTROL_MSG_STATUS;
     out[1] = levels;
     return 2;
 }
 
-size_t control_message_encode_pause(uint8_t *out)
+size_t control_message_encode_pause(uint8_t out[CONTROL_MESSAGE_MAX])
 {
     out[0] = CONTROL_MSG_PAUSE;
     return 1;
 }
 
-size_t control_message_encode_resume(uint8_t *out)
+size_t control_message_encode_resume(uint8_t out[CONTROL_MESSAGE_MAX])
 {
     out[0] = CONTROL_MSG_RESUME;
     return 1;

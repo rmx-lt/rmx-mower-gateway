@@ -11,7 +11,10 @@ typedef enum {
     FRAMING_CHANNEL_CONTROL = 0x02,
 } framing_channel_t;
 
-/** Receives the payload of one checked frame of its channel. Runs in the RX task: return quickly, never block. */
+/**
+ * Receives the payload of one checked frame of its channel. Runs in the RX task: return quickly, never block.
+ * `payload` is valid only until the receiver returns.
+ */
 typedef void (*framing_receiver_t)(const uint8_t *payload, size_t len, void *ctx);
 
 /**

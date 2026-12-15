@@ -44,7 +44,7 @@ static void report(void)
     s.status = l.status;
     uint8_t levels = (l.status ? AUTOPILOT_LINK_STATUS_MODEM_STATUS : 0) | (l.pwrkey ? AUTOPILOT_LINK_STATUS_PWRKEY : 0) |
                      (l.flight ? AUTOPILOT_LINK_STATUS_FLIGHT : 0) | (l.dtr ? AUTOPILOT_LINK_STATUS_DTR : 0);
-    autopilot_link_status_report(MODEM_BITS, levels);
+    autopilot_link_status_report(MODEM_BITS, levels); /* the next STATUS_GET corrects a lost STATUS */
 }
 
 static void do_command(const cmd_t *c)
@@ -135,7 +135,7 @@ esp_err_t modem_control_init(uint32_t task_priority, uint32_t task_stack)
     if (s.started) {
         return ESP_OK;
     }
-    esp_err_t err = modem_operation_driver_open();
+    esp_err_t err = modem_operation_driver_open(); /* first: it sets the safe pin levels */
     if (err == ESP_OK) {
         err = autopilot_link_modem_init();
     }

@@ -18,6 +18,7 @@ typedef enum {
     CONTROL_MSG_RESUME = 0x08,
 } control_msg_type_t;
 
+/** Read only the fields of `type`: the others are not set. */
 typedef struct {
     control_msg_type_t type;
     uint8_t pin;
@@ -27,7 +28,7 @@ typedef struct {
 
 bool control_message_decode(const uint8_t *payload, size_t len, control_msg_t *out);
 
-size_t control_message_encode_started(uint8_t *out);
-size_t control_message_encode_status(uint8_t levels, uint8_t *out);
-size_t control_message_encode_pause(uint8_t *out);
-size_t control_message_encode_resume(uint8_t *out);
+size_t control_message_encode_started(uint8_t out[CONTROL_MESSAGE_MAX]);
+size_t control_message_encode_status(uint8_t levels, uint8_t out[CONTROL_MESSAGE_MAX]);
+size_t control_message_encode_pause(uint8_t out[CONTROL_MESSAGE_MAX]);
+size_t control_message_encode_resume(uint8_t out[CONTROL_MESSAGE_MAX]);

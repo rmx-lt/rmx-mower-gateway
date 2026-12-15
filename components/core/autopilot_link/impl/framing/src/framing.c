@@ -19,10 +19,10 @@ _Static_assert(FRAME_CHANNEL_MODEM == FRAMING_CHANNEL_MODEM && FRAME_CHANNEL_CON
 #define BRIDGE_RX_GPIO 19
 #define BRIDGE_BAUD 921600
 
-
+/* The autopilot sends up to 92 KB/s: the ring gives framing_rx 44 ms to run, the UART's 128-byte FIFO alone 1.4 ms. */
 #define RX_RING_BYTES 4096
 #define TX_RING_BYTES 1024
-#define QUEUE_FRAMES 8
+#define QUEUE_FRAMES 8 /* per channel: 8 full frames are 22 ms of the link */
 #define WDT_PERIOD_MS 500
 #define LOG_PERIOD_MS 1000
 
@@ -113,6 +113,7 @@ static void framing_tx_task(void *arg)
     for (;;) {
         esp_task_wdt_reset();
         tx_item_t item;
+        /* Control first, so that a PAUSE never waits behind the queued modem frames. */
         uint8_t channel = FRAME_CHANNEL_CONTROL;
         if (xQueueReceive(s.queue[Q_CONTROL], &item, 0) != pdTRUE) {
             channel = FRAME_CHANNEL_MODEM;

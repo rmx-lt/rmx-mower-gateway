@@ -4,6 +4,7 @@
 #include "autopilot_link.h"
 #include "fake_framing.h"
 
+/* This fake does not send control frames before modem frames: board_test checks that order on the real framing. */
 #define QUEUE_FRAMES 8
 
 static struct {

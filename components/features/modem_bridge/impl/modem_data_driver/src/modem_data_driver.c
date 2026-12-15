@@ -9,6 +9,7 @@
 #define MODEM_TX_GPIO 27
 #define MODEM_RX_GPIO 26
 #define MODEM_BAUD 115200
+/* The modem sends 11.5 KB/s and cannot be paused: the ring gives the to_autopilot task 355 ms to run. */
 #define RX_RING_BYTES 4096
 #define TX_RING_BYTES 2048
 

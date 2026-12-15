@@ -170,6 +170,7 @@ static void test_link_loopback(void)
     s_control_pos = -1;
     s_modem_frames = 0;
     s_burst_done = false;
+    /* Above the framing tasks (12), so that they cannot delay the queueing of the 9 frames. */
     xTaskCreate(burst_task, "burst", 3072, NULL, 20, NULL);
     vTaskDelay(pdMS_TO_TICKS(300));
     ESP_LOGI(TAG, "burst: control frame arrived as number %d of 9, modem frames %d", s_control_pos + 1, s_modem_frames);
