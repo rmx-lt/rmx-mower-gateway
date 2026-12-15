@@ -11,5 +11,5 @@ typedef struct {
     uint32_t tx_stack;
 } autopilot_link_tasks_t;
 
-/** Call it before any send of the other autopilot_link headers. Safe to call twice. */
+/** Call it before any send of the other autopilot_link headers. */
 esp_err_t autopilot_link_init(const autopilot_link_tasks_t *tasks);

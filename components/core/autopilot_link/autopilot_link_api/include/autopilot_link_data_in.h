@@ -8,7 +8,6 @@
  *  `data` is valid only until the receiver returns. */
 typedef void (*autopilot_link_data_in_receiver_t)(const uint8_t *data, size_t len, void *ctx);
 
-/** Safe to call twice. */
 esp_err_t autopilot_link_data_in_init(void);
 
 /** Until it is set, the link drops the modem bytes. */
