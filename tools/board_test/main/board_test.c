@@ -5,6 +5,7 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include "driver/gpio.h"
 #include "driver/uart.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -14,12 +15,22 @@
 #include "autopilot_link.h"
 #include "autopilot_link_data_in.h"
 #include "autopilot_link_data_out.h"
+#include "autopilot_link_flow.h"
+#include "autopilot_link_led.h"
+#include "autopilot_link_modem.h"
+#include "autopilot_link_status.h"
+#include "flow_control.h"
 #include "framing.h"
 #include "led_driver.h"
 #include "modem_data_driver.h"
 #include "modem_data_driver_rx.h"
 #include "modem_data_driver_tx.h"
 #include "modem_operation_driver.h"
+#include "to_autopilot_buffer.h"
+
+#define LED_GPIO 12
+
+enum { MSG_STATUS = 3, MSG_PIN_SET = 4, MSG_LED_SET = 6, MSG_PAUSE = 7, MSG_RESUME = 8 };
 
 static const char *TAG = "board_test";
 static int s_fail;
@@ -47,11 +58,15 @@ static void on_modem(const uint8_t *data, size_t len, void *ctx)
     s_modem_frames++;
 }
 
+static uint8_t s_control[2];
+static int s_controls;
+
 static void on_control(const uint8_t *data, size_t len, void *ctx)
 {
-    (void)data;
-    (void)len;
     (void)ctx;
+    memset(s_control, 0, sizeof s_control);
+    memcpy(s_control, data, len < sizeof s_control ? len : sizeof s_control);
+    s_controls++;
     s_control_pos = s_seq++;
 }
 
@@ -88,7 +103,6 @@ static void test_pins(void)
         ESP_LOGI(TAG, "the modem was on at the reset and stayed on");
     }
     check("STATUS high: the modem is on", l.status);
-    check("open twice changes no level", modem_operation_driver_open() == ESP_OK && levels_are(0, 1, 0));
 
     /* A short PWRKEY pulse leaves a running SIM7600 on:
      * https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07 */
@@ -103,6 +117,8 @@ static void test_pins(void)
     check("FLIGHT write high", levels_are(0, 1, 0));
     modem_operation_driver_write(MODEM_OPERATION_DRIVER_PIN_DTR, true);
     check("DTR write high", levels_are(0, 1, 1));
+    check("modem_operation_driver_open twice changes no level",
+          modem_operation_driver_open() == ESP_OK && levels_are(0, 1, 1));
     modem_operation_driver_write(MODEM_OPERATION_DRIVER_PIN_DTR, false);
     check("DTR write low", levels_are(0, 1, 0));
     vTaskDelay(pdMS_TO_TICKS(200));
@@ -114,10 +130,86 @@ static void test_led(void)
     check("led_driver_open", led_driver_open() == ESP_OK);
     ESP_LOGI(TAG, "LED on for 1 s");
     led_driver_write(true);
+    gpio_input_enable(LED_GPIO);
+    check("led_driver_open twice keeps the LED on",
+          gpio_get_level(LED_GPIO) == 1 && led_driver_open() == ESP_OK && gpio_get_level(LED_GPIO) == 1);
     vTaskDelay(pdMS_TO_TICKS(1000));
     led_driver_write(false);
     ESP_LOGI(TAG, "LED off");
     check("led_driver_write on and off", true);
+}
+
+static int s_pin_sets, s_led_sets;
+
+static void on_pin_set(autopilot_link_modem_pin_t pin, bool high, void *ctx)
+{
+    (void)pin;
+    (void)high;
+    (void)ctx;
+    s_pin_sets++;
+}
+
+static void on_led_set(bool on, void *ctx)
+{
+    (void)on;
+    (void)ctx;
+    s_led_sets++;
+}
+
+static void test_control_inits_twice(void)
+{
+    static const struct {
+        const char *name;
+        esp_err_t (*init)(void);
+    } inits[] = {
+        {"autopilot_link_flow_init", autopilot_link_flow_init},
+        {"autopilot_link_led_init", autopilot_link_led_init},
+        {"autopilot_link_modem_init", autopilot_link_modem_init},
+        {"autopilot_link_status_init", autopilot_link_status_init},
+    };
+    for (size_t i = 0; i < sizeof inits / sizeof inits[0]; i++) {
+        check(inits[i].name, inits[i].init() == ESP_OK);
+    }
+    const autopilot_link_modem_handlers_t modem = {.pin_set = on_pin_set};
+    autopilot_link_modem_set_handlers(&modem, NULL);
+    autopilot_link_led_set_handler(on_led_set, NULL);
+    autopilot_link_status_report(AUTOPILOT_LINK_STATUS_LED, AUTOPILOT_LINK_STATUS_LED);
+    for (size_t i = 0; i < sizeof inits / sizeof inits[0]; i++) {
+        s_pin_sets = s_led_sets = 0;
+        bool ok = inits[i].init() == ESP_OK;
+        framing_write(FRAMING_CHANNEL_CONTROL, (const uint8_t[]){MSG_PIN_SET, 2, 1}, 3, 0);
+        framing_write(FRAMING_CHANNEL_CONTROL, (const uint8_t[]){MSG_LED_SET, 1}, 2, 0);
+        vTaskDelay(pdMS_TO_TICKS(50));
+        ok = ok && s_pin_sets == 1 && s_led_sets == 1;
+
+        framing_ioctl_set_receiver(FRAMING_CHANNEL_CONTROL, on_control, NULL);
+        s_controls = 0;
+        autopilot_link_status_report(0, 0);
+        vTaskDelay(pdMS_TO_TICKS(50));
+        ok = ok && s_controls == 1 && s_control[0] == MSG_STATUS && s_control[1] == AUTOPILOT_LINK_STATUS_LED;
+        char text[96];
+        snprintf(text, sizeof text, "%s twice keeps the handlers and the levels", inits[i].name);
+        check(text, ok);
+    }
+}
+
+static void test_flow_control_twice(void)
+{
+    const size_t capacity = 8192;
+    check("flow_control_init", flow_control_init(capacity) == ESP_OK);
+    framing_ioctl_set_receiver(FRAMING_CHANNEL_CONTROL, on_control, NULL);
+    s_controls = 0;
+    flow_control_update(0);
+    vTaskDelay(pdMS_TO_TICKS(50));
+    bool ok = s_controls == 1 && s_control[0] == MSG_PAUSE;
+    ok = ok && flow_control_init(capacity) == ESP_OK;
+    flow_control_update(0);
+    vTaskDelay(pdMS_TO_TICKS(50));
+    ok = ok && s_controls == 1;
+    flow_control_update(capacity);
+    vTaskDelay(pdMS_TO_TICKS(50));
+    check("flow_control_init twice keeps the pause: one PAUSE, then RESUME",
+          ok && s_controls == 2 && s_control[0] == MSG_RESUME);
 }
 
 static volatile bool s_burst_done;
@@ -141,10 +233,11 @@ static void test_link_loopback(void)
         .rx_priority = 12, .rx_stack = 3072, .tx_priority = 12, .tx_stack = 3072};
     check("autopilot_link_init twice", autopilot_link_init(&link) == ESP_OK && autopilot_link_init(&link) == ESP_OK);
     check("autopilot_link_data_in_init", autopilot_link_data_in_init() == ESP_OK);
-    check("autopilot_link_data_out_init", autopilot_link_data_out_init() == ESP_OK);
+    check("autopilot_link_data_out_init twice",
+          autopilot_link_data_out_init() == ESP_OK && autopilot_link_data_out_init() == ESP_OK);
     check("UART2 internal loopback", uart_set_loop_back(UART_NUM_2, true) == ESP_OK);
     autopilot_link_data_in_set_receiver(on_modem, NULL);
-    framing_ioctl_set_receiver(FRAMING_CHANNEL_CONTROL, on_control, NULL);
+    bool data_in_again = autopilot_link_data_in_init() == ESP_OK;
     check("bad channel and length refused",
           framing_write((framing_channel_t)9, (const uint8_t *)"x", 1, 0) == ESP_ERR_INVALID_ARG &&
           framing_write(FRAMING_CHANNEL_MODEM, (const uint8_t *)"x", 0, 0) == ESP_ERR_INVALID_ARG);
@@ -163,8 +256,12 @@ static void test_link_loopback(void)
     vTaskDelay(pdMS_TO_TICKS(100));
     check("data_out_send of 600 bytes", err == ESP_OK && sent == 600);
     check("600 bytes come back in order, unchanged", s_in_len == 600 && memcmp(s_in, sent_copy, 600) == 0);
+    check("autopilot_link_data_in_init twice keeps the receiver", data_in_again && s_in_len > 0);
     check("data_out_send with a null pointer refused",
           autopilot_link_data_out_send(NULL, 1, 0, &sent) == ESP_ERR_INVALID_ARG);
+
+    test_control_inits_twice();
+    test_flow_control_twice();
 
     s_seq = 0;
     s_control_pos = -1;
@@ -200,7 +297,7 @@ static bool wait_at_ready(void)
 
 static void test_modem_to_link(void)
 {
-    check("modem_data_driver_open", modem_data_driver_open() == ESP_OK && modem_data_driver_open() == ESP_OK);
+    check("modem_data_driver_open twice", modem_data_driver_open() == ESP_OK && modem_data_driver_open() == ESP_OK);
     bool ready = wait_at_ready();
     check("the modem answers AT within 30 s", ready);
     if (!ready) {
@@ -244,12 +341,22 @@ static void test_modem_to_link(void)
     check("STATUS still high", status_high());
 }
 
+/* Last: its task takes every modem byte from here on. */
+static void test_to_autopilot_buffer_twice(void)
+{
+    check("to_autopilot_buffer_start", to_autopilot_buffer_start(11, 3072) == ESP_OK);
+    UBaseType_t tasks = uxTaskGetNumberOfTasks();
+    check("to_autopilot_buffer_start twice starts no second task",
+          to_autopilot_buffer_start(11, 3072) == ESP_OK && uxTaskGetNumberOfTasks() == tasks);
+}
+
 void app_main(void)
 {
     test_pins();
     test_led();
     test_link_loopback();
     test_modem_to_link();
+    test_to_autopilot_buffer_twice();
     ESP_LOGI(TAG, "stack left: framing_rx %u, framing_tx %u bytes",
              (unsigned)uxTaskGetStackHighWaterMark(xTaskGetHandle("framing_rx")),
              (unsigned)uxTaskGetStackHighWaterMark(xTaskGetHandle("framing_tx")));

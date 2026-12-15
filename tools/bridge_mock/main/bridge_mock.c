@@ -12,6 +12,9 @@
 #include "freertos/task.h"
 #include "autopilot_link_status.h"
 #include "fake_framing.h"
+#include "led.h"
+#include "modem_bridge.h"
+#include "modem_control.h"
 
 /* app_main of main/main.c, renamed by CMakeLists.txt */
 void gateway_app_main(void);
@@ -19,6 +22,7 @@ void gateway_app_main(void);
 #define PWRKEY_GPIO 4
 #define FLIGHT_GPIO 25
 #define DTR_GPIO 32
+#define LED_GPIO 12
 
 #define ST_MODEM AUTOPILOT_LINK_STATUS_MODEM_STATUS
 #define ST_PWRKEY AUTOPILOT_LINK_STATUS_PWRKEY
@@ -207,6 +211,36 @@ static void check_pins(void)
     expect_status("LED_SET off", next_status(200), ST_LED, 0);
     CONTROL(MSG_STATUS_GET);
     expect_status("back in the safe state", next_status(200), ST_PWRKEY | ST_FLIGHT | ST_DTR | ST_LED, ST_FLIGHT);
+}
+
+static void check_second_init(const char *name, esp_err_t err, UBaseType_t tasks_before)
+{
+    char text[80];
+    snprintf(text, sizeof text, "%s twice starts no task and changes no pin", name);
+    check(text, err == ESP_OK && uxTaskGetNumberOfTasks() == tasks_before && gpio_get_level(PWRKEY_GPIO) == 0 &&
+                    gpio_get_level(FLIGHT_GPIO) == 1 && gpio_get_level(DTR_GPIO) == 1 && gpio_get_level(LED_GPIO) == 1);
+}
+
+static void check_inits_twice(void)
+{
+    const modem_bridge_tasks_t bridge = {
+        .to_modem_priority = 11, .to_modem_stack = 3072, .to_autopilot_priority = 11, .to_autopilot_stack = 3072};
+    CONTROL(MSG_PIN_SET, 3, 1);
+    next_status(200);
+    CONTROL(MSG_LED_SET, 1);
+    expect_status("DTR and LED on before the second inits", next_status(200), ST_DTR | ST_LED, ST_DTR | ST_LED);
+    gpio_input_enable(LED_GPIO);
+
+    UBaseType_t tasks = uxTaskGetNumberOfTasks();
+    check_second_init("modem_control_init", modem_control_init(5, 3072), tasks);
+    check_second_init("modem_bridge_init", modem_bridge_init(&bridge), tasks);
+    check_second_init("led_init", led_init(), tasks);
+
+    CONTROL(MSG_PIN_SET, 3, 0);
+    next_status(200);
+    CONTROL(MSG_LED_SET, 0);
+    expect_status("back in the safe state after the second inits", next_status(200),
+                  ST_PWRKEY | ST_FLIGHT | ST_DTR | ST_LED, ST_FLIGHT);
 }
 
 static void check_pulse(uint16_t ms, bool send_during, bool modem_on)
@@ -476,6 +510,7 @@ static void autopilot_mock(void *arg)
     check_started();
     bool modem_on = check_status_get();
     check_pins();
+    check_inits_twice();
     check_pwrkey(modem_on);
     check_at();
     check_flow();
