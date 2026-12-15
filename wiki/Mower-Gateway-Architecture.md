@@ -37,7 +37,7 @@ The code is grouped in three features and one core group (`manifest/features.yam
 | `led` | feature | F-REQ-005 | `led_controller`, `led_driver` | `led.h` |
 
 - A component lives in `components/features/<feature>/impl/<id>/` or `components/core/autopilot_link/impl/<id>/`. Its interface headers are in its `include/` folder and only components of the same entry use them.
-- The api headers of an entry are in the header-only component `components/<features|core>/<entry>/<entry>_api/include/`. Other entries and `main/` include only those. Each api header has a `<header>_init` that is safe to call twice.
+- The api headers of an entry are in the header-only component `components/<features|core>/<entry>/<entry>_api/include/`. Other entries and `main/` include only those. Each api header has a `<header>_init` that is safe to call twice. The board tools prove it ([Mower-Gateway-Tools](Mower-Gateway-Tools#double-call-checks)).
 - The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte.
 - `main/` holds only `app_main`. It calls `modem_control_init`, `led_init`, `modem_bridge_init`, then `modem_control_send_started`.
 - The top-level `CMakeLists.txt` finds the folders with the espstack glob and builds only what `main/` requires (`MINIMAL_BUILD`). Each component has a `CMakeLists.txt` whose `REQUIRES` the check compares with the manifest (`idf_requires`, the api components it uses, the components whose interface it uses).
@@ -49,7 +49,7 @@ The workflow `.github/workflows/espstack.yml` calls the reusable espstack workfl
 
 The priority and stack size of every task are in `main/tasks_config.h`, in priority order (RULE-044). `app_main` passes them to `modem_control_init`, `autopilot_link_init` and `modem_bridge_init`, and no component holds its own. `autopilot_link_init` (in `autopilot_link.h`) opens UART2 and starts the link's two tasks. The other `autopilot_link_*_init` functions only take their channel. `app_main` starts the components that own a task first: `autopilot_link_init`, then `modem_control_init` (the safe pins), then `modem_bridge_init`. Then `led_init` and STARTED. The link runs before any task that sends, so no message is lost at start.
 
-`.espstack/plugin-version` holds the espstack version that the gateway follows, one line (0.1.45 since rmx-mower-gateway#173). When the plugin is newer, `/espstack:esp-mode` runs the playbook `arch-upgrade` before any other work: the six checks, a review of the rules against the manifest and the code, the CI caller, the build and the host tests, then the new stamp.
+`.espstack/plugin-version` holds the espstack version that the gateway follows, one line (0.1.47 since rmx-mower-gateway#179). When the plugin is newer, `/espstack:esp-mode` runs the playbook `arch-upgrade` before any other work: the six checks, a review of the rules against the manifest and the code, the CI caller, the build and the host tests, then the new stamp.
 
 ## 5. Bridge link
 

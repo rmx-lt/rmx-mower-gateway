@@ -9,7 +9,7 @@
 #define AUTOPILOT_LINK_STATUS_DTR (1u << 3)
 #define AUTOPILOT_LINK_STATUS_LED (1u << 4)
 
-/** Safe to call twice. All levels start at 0. */
+/** All levels start at 0. */
 esp_err_t autopilot_link_status_init(void);
 
 /**

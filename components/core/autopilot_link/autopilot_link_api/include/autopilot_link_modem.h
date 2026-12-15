@@ -24,7 +24,6 @@ typedef struct {
     autopilot_link_modem_status_get_t status_get;
 } autopilot_link_modem_handlers_t;
 
-/** Safe to call twice. */
 esp_err_t autopilot_link_modem_init(void);
 
 /**

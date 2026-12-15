@@ -105,6 +105,22 @@ Verified 2026-12-07 on Windows (MinGW gcc 15 on PATH) and in CI (`host-tests.yml
 - `framing_rx` and `framing_tx` (3072-byte stacks) use about 850 and 1200 bytes. Both are on the task watchdog.
 - Before the modem UART checks, the test sends `AT` until the modem answers `OK`, 30 s at most. STATUS high does not mean that the modem answers ([power on and off](https://github.com/jRmx0/esp-knowledge/blob/main/chips/sim7600.md#power-on-and-off-verified-on-hardware-2026-12-07)). Verified on the board 2026-12-15 with the modem on, off, and still booting at the reset ([rmx-mower-gateway#178](https://github.com/rmx-lt/rmx-mower-gateway/issues/178)).
 
+### Double-call checks
+
+Each `init` and `open` of the firmware is called twice by a board tool, and the second call must return `ESP_OK` and change nothing (RULE-022 and RULE-012 of espstack). No host test can cover them, because they need ESP-IDF. CI does not run them. Run both tools after a change to an `init` or `open`. Verified on the board 2026-12-15 ([rmx-mower-gateway#179](https://github.com/rmx-lt/rmx-mower-gateway/issues/179)): all pass, and each check failed when its function was broken on purpose.
+
+| Tool | Functions | What the second call must not change |
+|---|---|---|
+| `board_test` | `modem_operation_driver_open`, `led_driver_open` | DTR high and the LED on, read at the pads |
+| `board_test` | `autopilot_link_init`, `modem_data_driver_open`, `autopilot_link_data_out_init` | the UART works afterwards |
+| `board_test` | `autopilot_link_data_in_init` | the receiver |
+| `board_test` | `autopilot_link_flow_init`, `autopilot_link_led_init`, `autopilot_link_modem_init`, `autopilot_link_status_init` | the handlers and the STATUS levels |
+| `board_test` | `flow_control_init` | the pause: one PAUSE, then RESUME |
+| `board_test` | `to_autopilot_buffer_start` | the number of tasks |
+| `bridge_mock` | `modem_control_init`, `modem_bridge_init`, `led_init` | the number of tasks, and the pins with DTR high and the LED on |
+
+Not covered: a second `autopilot_link_*_init` of `control_channel` while another task holds its lock. The test passes without the `s.lock == NULL` guard, because no task holds the lock at that moment.
+
 ## Board check with a mocked autopilot
 
 `tools/bridge_mock` checks the gateway above `framing` on the board, without a second chip or a USB-UART adapter ([rmx-mower-gateway#140](https://github.com/rmx-lt/rmx-mower-gateway/issues/140)). It builds the real components and the real `main/main.c`, whose `app_main` is renamed `gateway_app_main` by a compile definition. Only the component `framing` is a fake: `tools/bridge_mock/components/framing` has the real header `framing.h` and puts each frame in a queue (8 frames per channel), with no UART. The real `framing` is left out of the component search. The task `autopilot_mock` (priority 12, as `framing_rx`) plays the autopilot: it hands control and modem payloads to the receivers the components registered, and reads every frame they pass to `framing_write`. The modem on UART1 is real.

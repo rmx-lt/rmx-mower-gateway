@@ -16,7 +16,7 @@ typedef struct {
     bool dtr;
 } modem_operation_driver_levels_t;
 
-/** Never pulses PWRKEY. Safe to call twice: the second call changes no level. */
+/** Never pulses PWRKEY. */
 esp_err_t modem_operation_driver_open(void);
 
 esp_err_t modem_operation_driver_write(modem_operation_driver_pin_t pin, bool high);
