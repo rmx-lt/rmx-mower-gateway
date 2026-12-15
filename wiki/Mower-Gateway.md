@@ -20,7 +20,8 @@ The firmware is built: all 12 components and `main/` have code on `development` 
   - The board test with UART2 in internal loopback: the drivers, the frames and the order of control frames (rmx-mower-gateway#137).
   - The firmware start: the safe pin state, STATUS 1 and the modem on across two ESP32 resets, and no task watchdog in 65 s (rmx-mower-gateway#138).
   - The board check with a mocked autopilot: everything above `framing` (rmx-mower-gateway#140). The mock replaces `framing`.
-- **Not verified:** the real UART2 wire between the gateway and the autopilot (GPIO23 and GPIO19 at 921600 baud), the data rate in both directions (NF-REQ-002) and the delay (NF-REQ-003). They need the autopilot board: [rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16).
+- **Verified on the real UART2 wire, 2026-12-15:** the wire to the ESP32-P4 board (GPIO23 and GPIO19 at 921600 baud), the data rate in both directions (NF-REQ-002) and the delay (NF-REQ-003), with `tools/wire_test` in the place of the autopilot firmware ([results](Mower-Gateway-Tools#wire-test), [rmx-mower-gateway#150](https://github.com/rmx-lt/rmx-mower-gateway/issues/150)).
+- **Not verified:** the gateway with the real autopilot firmware: [rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16).
 - **Earlier code:** the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final) keeps the full gateway (LTE, MQTT, OTA) and its pages. The autopilot ports the communications code from it.
 
 ## 2. Hardware

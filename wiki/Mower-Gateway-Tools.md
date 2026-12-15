@@ -1,6 +1,6 @@
 # Mower-Gateway-Tools: tools/
 
-Firmware checks and scripts for the LilyGo T-SIM7600 modem bridge. All but `wire_test` and `wire_loopback` were run on the real board. `at_bridge`, `at_session.py` and `ppp_smoke` are older diagnostic tools: they do not test the bridge firmware.
+Firmware checks and scripts for the LilyGo T-SIM7600 modem bridge. All were run on the real board. `at_bridge`, `at_session.py` and `ppp_smoke` are older diagnostic tools: they do not test the bridge firmware.
 
 The full gateway's tools (`mqtt_cmd.ps1`, `mqtt_watch.ps1`, `provision_cert.ps1`, `cert_serial.py`, `release.ps1`, `sign_ota.py`) were removed in [rmx-mower-gateway#139](https://github.com/rmx-lt/rmx-mower-gateway/issues/139). The modem bridge has no MQTT, certificate or OTA. The tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/tree/gateway-full-final/tools) keeps them for the autopilot port.
 
@@ -162,7 +162,7 @@ What the mock does not cover:
 
 ## Wire test
 
-**Not run on hardware yet.** Both images build, and the checks ran on a PC against a simulated gateway ([rmx-mower-gateway#150](https://github.com/rmx-lt/rmx-mower-gateway/issues/150)).
+Verified on hardware 2026-12-15 ([rmx-mower-gateway#150](https://github.com/rmx-lt/rmx-mower-gateway/issues/150)). The results are at the end of this section. The test stands in for the autopilot: the real autopilot firmware is not checked yet ([rmx-mower-autopilot#16](https://github.com/rmx-lt/rmx-mower-autopilot/issues/16)).
 
 `tools/wire_test` runs on the autopilot board (ESP32-P4, chip revision v1.3) and plays the autopilot over the real wire: P4 GPIO32 to gateway GPIO19, gateway GPIO23 to P4 GPIO33, and a common ground. It compiles the gateway's own `frame_codec.c`. It finds out by itself which image the gateway runs, prints it as `mode:`, and runs the checks of that mode:
 
@@ -202,4 +202,22 @@ How it measures:
 - Delay: for each byte, the time at which it arrives at the P4, minus the calculated time at which a gateway without delay would have had it off the modem UART, minus the wire time of the frame that brings it back. The calculated time is the end of the frame on the link (10.85 us per byte), then 86.8 us for each byte on the modem UART. The test prints minimum, average, p99 and maximum, for 500 single bytes at idle and for every byte of the rate check.
 - The delay covers both directions together, because the loopback cannot separate them. It also holds the P4's own time to send and to read. So a maximum below 5 ms proves NF-REQ-003, and a maximum of 10 ms or more shows that it fails. A maximum between the two does not decide it.
 
-Expected from the code, not measured: the delay check under load fails with a maximum of about 10.5 ms. `modem_data_driver` keeps ESP-IDF's default receive threshold of 120 bytes, and in a stream without gaps the first of 120 bytes waits 10.3 ms for the last.
+### Results, 2026-12-15
+
+Loopback mode, delay of both directions together in us. In every run, 384000 bytes went out and came back at 11510 bytes/s each way, with no byte lost or changed, 375 of 375 STATUS_GET answered and no damaged frame.
+
+| Gateway | Idle average / max | Load average / p99 / max | Result |
+|---|---|---|---|
+| Before the fix (`13ddea6`) | 1228 / 1283 | 5742 / 10860 / 11067 | FAIL |
+| After the fix (`14d02ee`), run 1 | 1221 / 1274 | 1180 / 1900 / 1971 | PASS |
+| After the fix, run 2 | 1224 / 1277 | 1179 / 1900 / 1961 | PASS |
+| After the fix, run 3 | 1222 / 1273 | 1181 / 1900 / 1973 | PASS |
+
+The cause was the receive threshold of the modem UART. With ESP-IDF's default of 120 bytes, the first byte of a batch waited 10.3 ms for the last in a steady stream. `modem_data_driver` now sets it to 16 bytes, which is 1.4 ms. So NF-REQ-002 and NF-REQ-003 hold.
+
+Modem mode: PASS, once before and twice after the fix.
+
+- STARTED arrives after a gateway reset. STATUS_GET, PIN_SET of FLIGHT and DTR, and LED_SET are each answered by the right STATUS.
+- The six bad frames get no answer and move no pin, and a STATUS_GET right after each one works. The gateway log counts five dropped frames. The sixth has an unknown message type in a good frame, so the control channel drops it without a log line.
+- PWRKEY_PULSE of 500 ms turns the modem on, and it answers `AT` 20 s later. Only the run before the fix did this: in the runs after it, the modem was already on.
+- Flow control at the full link speed: PAUSE comes after 9287 to 9538 bytes. The P4 sends 1024 bytes more and stops, and RESUME follows. The file of 12400 bytes reads back unchanged.

@@ -8,8 +8,8 @@ autopilot, over one UART with two channels (wiki Mower-Protocol §14). It holds 
 NTRIP or OTA logic: the autopilot (`rmx-mower-autopilot`) runs all of that. The design is `.espstack/architecture/`
 (brief, manifest). The firmware is built: 12 components (`components/features/`,
 `components/core/`) and `main/`, with host tests in `test/` and board tools in `tools/` (`board_test`, `bridge_mock`, `wire_test`).
-CI runs the build, the host tests and the architecture check. The real UART2 wire to the autopilot is not verified yet
-(rmx-mower-autopilot#16). The tag `gateway-full-final` keeps the earlier full gateway as an example only.
+CI runs the build, the host tests and the architecture check. The real UART2 wire is verified with
+`wire_test` on the ESP32-P4 board (2026-12-15), the real autopilot firmware not yet (rmx-mower-autopilot#16). The tag `gateway-full-final` keeps the earlier full gateway as an example only.
 
 **Read `wiki/Mower-Gateway-Knowledge.md` first** (local, in this repo; online:
 https://github.com/rmx-lt/blade-of-grass/wiki/Mower-Gateway-Knowledge). It indexes

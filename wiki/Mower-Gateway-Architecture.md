@@ -77,4 +77,6 @@ I (1222) main_task: Returned from app_main()
 
 `main: started` comes after STARTED was queued on UART2.
 
-Verified on the board with a mocked autopilot, 2026-12-07 (rmx-mower-gateway#140, [Mower-Gateway-Tools](Mower-Gateway-Tools#board-check-with-a-mocked-autopilot)): STARTED is the first control frame, the control messages and the pins work, modem bytes pass unchanged, and flow control loses no byte. Not verified: STARTED and the modem bytes on the real UART2 wire, the rate and the delay (rmx-mower-autopilot#16).
+Verified on the board with a mocked autopilot, 2026-12-07 (rmx-mower-gateway#140, [Mower-Gateway-Tools](Mower-Gateway-Tools#board-check-with-a-mocked-autopilot)): STARTED is the first control frame, the control messages and the pins work, modem bytes pass unchanged, and flow control loses no byte. Verified on the real UART2 wire with `tools/wire_test`, 2026-12-15 (rmx-mower-gateway#150, [Mower-Gateway-Tools](Mower-Gateway-Tools#wire-test)): STARTED, the control messages, the drop of damaged frames, flow control, the rate and the delay. Not verified: the real autopilot firmware (rmx-mower-autopilot#16).
+
+`modem_data_driver` sets the receive threshold of UART1 to 16 bytes. With ESP-IDF's default of 120, the first byte of each batch waits 10 ms in a steady stream, which breaks NF-REQ-003.
