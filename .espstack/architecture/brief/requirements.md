@@ -26,6 +26,7 @@ gateway and the autopilot is an interface shared with the autopilot repository.
 | F-REQ-007 | Carry two channels on one UART | The bridge link carries the modem channel and the control channel. It uses only TX and RX on the side of the autopilot. Each frame names its channel and has a CRC. |
 | F-REQ-008 | Drop bad frames on the bridge link | The gateway drops each frame from the autopilot that is damaged or that has an unknown channel or command. |
 | F-REQ-010 | Show a restart to the autopilot | After each start, the gateway tells the autopilot that it started, so that the autopilot can read the modem status again. |
+| F-REQ-012 | Tell which firmware runs | When the autopilot asks, the gateway answers with the name, the version and the git commit of the firmware that runs. The commit is that of the build itself, and the answer shows if the build had changes that were not committed. |
 
 ## Start and recovery
 

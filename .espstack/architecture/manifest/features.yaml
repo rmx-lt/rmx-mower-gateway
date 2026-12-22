@@ -7,7 +7,7 @@ core:
     description: >-
       The bridge link to the autopilot: the frames on UART2, the modem channel and the control channel. It calls
       the features only through the handlers they register.
-    requirements: [F-REQ-007, F-REQ-008]
+    requirements: [F-REQ-007, F-REQ-008, F-REQ-012]
     api:
       - {header: autopilot_link.h, implemented_by: framing}
       - {header: autopilot_link_data_in.h, implemented_by: modem_channel}
