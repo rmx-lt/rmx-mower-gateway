@@ -1,3 +1,4 @@
+#include <string.h>
 #include "control_message.h"
 
 bool control_message_decode(const uint8_t *p, size_t len, control_msg_t *out)
@@ -7,6 +8,7 @@ bool control_message_decode(const uint8_t *p, size_t len, control_msg_t *out)
     }
     switch (p[0]) {
     case CONTROL_MSG_STATUS_GET:
+    case CONTROL_MSG_VERSION_GET:
         if (len != 1) {
             return false;
         }
@@ -65,4 +67,12 @@ size_t control_message_encode_resume(uint8_t out[CONTROL_MESSAGE_MAX])
 {
     out[0] = CONTROL_MSG_RESUME;
     return 1;
+}
+
+size_t control_message_encode_version(const char *text, uint8_t out[CONTROL_VERSION_MESSAGE_MAX])
+{
+    size_t len = strlen(text);
+    out[0] = CONTROL_MSG_VERSION;
+    memcpy(out + 1, text, len);
+    return 1 + len;
 }
