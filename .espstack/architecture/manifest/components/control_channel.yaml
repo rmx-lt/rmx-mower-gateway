@@ -5,8 +5,9 @@ subsystem: channels
 feature: autopilot_link
 layer: drivers
 description: >-
-  Carries the pin commands, STATUS, LED commands, flow control and the start notice. Keeps the STATUS byte. Its
-  message codec is pure logic with no ESP-IDF header.
+  Carries the pin commands, STATUS, LED commands, flow control and the start notice. Keeps the STATUS byte.
+  Answers the version question itself, with a text that the build writes (tools/firmware_version.py). Its message
+  codec is pure logic with no ESP-IDF header.
 uses: [framing.h]
 idf_requires: [freertos]
-requirements: [F-REQ-002, F-REQ-003, F-REQ-004, F-REQ-005, F-REQ-007, F-REQ-008, F-REQ-010, NF-REQ-005]
+requirements: [F-REQ-002, F-REQ-003, F-REQ-004, F-REQ-005, F-REQ-007, F-REQ-008, F-REQ-010, F-REQ-012, NF-REQ-005]

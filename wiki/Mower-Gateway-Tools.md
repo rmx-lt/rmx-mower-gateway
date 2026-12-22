@@ -86,9 +86,18 @@ The CI workflow `build.yml` runs `pio run -e gateway` on every PR and on each pu
 Verified on hardware 2026-11-08, with the earlier full gateway (the PlatformIO setup is the same for the bridge):
 - Platform `espressif32 @ 7.1.0` (pinned) bundles ESP-IDF v6.1.0; the `pioarduino` fork is still on IDF 5.5. Managed components resolve from `main/idf_component.yml`; no `lib_deps`.
 - PlatformIO writes `sdkconfig.gateway` (gitignored, like `.pio/`).
-- A changed `version.txt` is only picked up after a CMake reconfigure: delete `.pio/build/gateway/CMakeCache.txt`, then build.
+- ESP-IDF's own app version (`esp_app_desc`, in the boot log) picks up a changed `version.txt` only after a CMake reconfigure: delete `.pio/build/gateway/CMakeCache.txt`, then build. The VERSION message is not affected (see "Firmware version").
 - Flashing with `pio ... -t upload` keeps NVS; the CH9102 auto-reset works with the default settings (no `monitor_rts`/`monitor_dtr` override needed); `serial_log.py` also works as before.
 - The full gateway's OTA, signing (`sign_ota.py`) and release (`release.ps1`) steps are at the tag [`gateway-full-final`](https://github.com/rmx-lt/rmx-mower-gateway/blob/gateway-full-final/wiki/Mower-Gateway-Tools.md).
+
+## Firmware version
+
+`tools/firmware_version.py` writes the text of the VERSION message ([Mower-Protocol §14.3](Mower-Protocol#143-control-channel)), for example `rmx-mower-gateway,1.0.0,14d02ee`, into `<build folder>/firmware_version/firmware_version.h`. `control_channel` includes that header.
+
+- The version comes from `version.txt`. The commit comes from `git describe --always --dirty`. A build without git sends `unknown`. A file that git does not track does not make a build `-dirty`.
+- The script runs on every build and writes the header only when the text changes. CMake's configure step is not enough: a new commit does not start it again.
+- PlatformIO does not run the custom targets of CMake. So `platformio.ini` runs the script as `extra_scripts`, and `idf.py` runs it as a target in the `CMakeLists.txt` of `control_channel`. The board tools get it the same way.
+- The build stops if the text breaks the rules of §14.3, for example a comma in `version.txt`.
 
 ## Host tests
 
@@ -138,9 +147,9 @@ cd ..\..
 ~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 240 --until "failed)"
 ```
 
-It prints `bridge_mock: PASS (0 failed)` or `FAIL`, in about 75 s. It logs no modem byte except the `Model:` and `Revision:` lines of `ATI` (NF-REQ-004). It powers the modem off and on again. Afterwards, flash the gateway firmware again (`pio run -e gateway -t upload`).
+It prints `bridge_mock: PASS (0 failed)` or `FAIL`, in about 75 s. The modem must be on at the start, or the first STATUS check fails. The check turns the modem on, so a second run passes. It logs no modem byte except the `Model:` and `Revision:` lines of `ATI` (NF-REQ-004). It powers the modem off and on again. Afterwards, flash the gateway firmware again (`pio run -e gateway -t upload`).
 
-Verified on hardware 2026-12-07 (PASS, 0 failed):
+Verified on hardware 2026-12-07 (PASS, 0 failed), and again 2026-12-22 with the VERSION_GET check (rmx-mower-gateway#191):
 
 - STARTED is the first control frame after the start.
 - STATUS_GET is answered by STATUS `0x05`: the modem is on (bit 0), FLIGHT high, the rest low.
@@ -149,7 +158,7 @@ Verified on hardware 2026-12-07 (PASS, 0 failed):
 - The 500 ms pulse does not turn a running modem off (see [Mower-Gateway-SIM7600](Mower-Gateway-SIM7600)). The check then sends a PWRKEY_PULSE of 3000 ms (high for 3000 ms): STATUS bit 0 goes low about 20 s later. A PWRKEY_PULSE of 500 ms turns the modem on again: STATUS bit 0 goes high 70 ms after PWRKEY rose, and the modem answers `AT` 19 s later.
 - `AT` sent as a modem frame comes back as `AT\r\r\nOK\r\n` exactly. `ATI` comes back with echo, `Model: SIMCOM_SIM7600G-H`, `Revision: SIM7600G_V2.0.2`, and `OK`.
 - Flow control: the mock writes a file of 12400 bytes to the modem with `AT+CFTRANRX`, one frame of 251 bytes every 3 ms (about 84 KB/s, near the link's 92 KB/s). PAUSE comes after 9287 to 9538 bytes. The mock then sends 1024 more bytes, the most §14.4 allows, and stops. RESUME follows, and all 12400 bytes go through in 1.1 s. The modem answers `OK`, and the file read back with `AT+CFTRANTX` is the same 12400 bytes. `to_modem` logs no lost byte. The check deletes the file.
-- Bad control messages are dropped, with no STATUS and no pin change: unknown types (`0x00`, `0x09`, `0xff`), wrong lengths (STATUS_GET, PIN_SET, PWRKEY_PULSE, LED_SET), values out of range (PIN_SET pin 0 and 4, level 2, PWRKEY_PULSE 0 and 5001 ms, LED_SET 2), and the messages of the other direction (STARTED, STATUS, PAUSE, RESUME). STATUS_GET and LED_SET work afterwards.
+- Bad control messages are dropped, with no STATUS and no pin change: unknown types (`0x00`, `0x09`, which is VERSION_GET since rmx-mower-gateway#191, and `0xff`), wrong lengths (STATUS_GET, PIN_SET, PWRKEY_PULSE, LED_SET), values out of range (PIN_SET pin 0 and 4, level 2, PWRKEY_PULSE 0 and 5001 ms, LED_SET 2), and the messages of the other direction (STARTED, STATUS, PAUSE, RESUME). STATUS_GET and LED_SET work afterwards.
 
 Back-to-back `AT` lines do not work for a flow test: at the full rate the modem answered only 97 of 400 lines, because it drops a line that arrives while it still runs the line before. The gateway lost no byte in that run either. So the check uses a raw transfer.
 
@@ -168,8 +177,8 @@ Verified on hardware 2026-12-15 ([rmx-mower-gateway#150](https://github.com/rmx-
 
 | Gateway image | Mode | Checks |
 |---|---|---|
-| The gateway firmware | `modem` | STARTED, STATUS_GET, PIN_SET, LED_SET, damaged frames, PWRKEY_PULSE if the modem is off, flow control with a file of 12400 bytes |
-| `tools/wire_loopback` | `loopback` | STARTED, STATUS_GET, rate (NF-REQ-002), delay (NF-REQ-003) |
+| The gateway firmware | `modem` | STARTED, STATUS_GET, VERSION_GET, PIN_SET, LED_SET, damaged frames, PWRKEY_PULSE if the modem is off, flow control with a file of 12400 bytes |
+| `tools/wire_loopback` | `loopback` | STARTED, STATUS_GET, VERSION_GET, rate (NF-REQ-002), delay (NF-REQ-003) |
 
 `tools/wire_loopback` is the real components and the real `main/main.c`. After the start it detaches GPIO27 from the modem and puts the modem UART in its internal loopback. It never pulses PWRKEY.
 
@@ -193,6 +202,10 @@ Run it once for each gateway image:
    `~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM8 300 --until "failed)"`
 3. When it prints `RESET THE GATEWAY NOW`, run this in a second terminal within 60 s. It resets the gateway and shows its log:
    `~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 240`
+
+The test prints on both USB ports of the P4 board: the CH340 port (UART0) and the USB port of the chip itself. Use the COM port that is plugged in.
+
+The P4 normally runs the autopilot firmware. Before you flash `wire_test`, save its whole flash with `esptool read-flash 0 0x1000000 <file>`, and write it back afterwards. The file holds the Wi-Fi password and a private key: keep it outside every repo and delete it after use.
 
 The test prints `wire_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). After the loopback mode, flash the gateway firmware again.
 
@@ -221,3 +234,7 @@ Modem mode: PASS, once before and twice after the fix.
 - The six bad frames get no answer and move no pin, and a STATUS_GET right after each one works. The gateway log counts five dropped frames. The sixth has an unknown message type in a good frame, so the control channel drops it without a log line.
 - PWRKEY_PULSE of 500 ms turns the modem on, and it answers `AT` 20 s later. Only the run before the fix did this: in the runs after it, the modem was already on.
 - Flow control at the full link speed: PAUSE comes after 9287 to 9538 bytes. The P4 sends 1024 bytes more and stops, and RESUME follows. The file of 12400 bytes reads back unchanged.
+
+### Results, 2026-12-22
+
+Modem mode, gateway firmware `46c716c` ([rmx-mower-gateway#191](https://github.com/rmx-lt/rmx-mower-gateway/issues/191)): PASS (0 failed). The P4 asked VERSION_GET and read `rmx-mower-gateway,1.0.0,46c716c`, the commit of the flashed build. One question gave one answer. The unknown type of the bad frames is now `0x7f`. The other checks gave the same results as on 2026-12-15. The loopback mode did not run again.

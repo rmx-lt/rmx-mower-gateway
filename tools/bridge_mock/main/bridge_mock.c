@@ -30,7 +30,10 @@ void gateway_app_main(void);
 #define ST_DTR AUTOPILOT_LINK_STATUS_DTR
 #define ST_LED AUTOPILOT_LINK_STATUS_LED
 
-enum { MSG_STARTED = 1, MSG_STATUS_GET, MSG_STATUS, MSG_PIN_SET, MSG_PWRKEY_PULSE, MSG_LED_SET, MSG_PAUSE, MSG_RESUME };
+enum {
+    MSG_STARTED = 1, MSG_STATUS_GET, MSG_STATUS, MSG_PIN_SET, MSG_PWRKEY_PULSE, MSG_LED_SET, MSG_PAUSE, MSG_RESUME,
+    MSG_VERSION_GET, MSG_VERSION
+};
 
 static const char *TAG = "bridge_mock";
 static int s_fail;
@@ -188,6 +191,19 @@ static bool check_status_get(void)
     int st = next_status(200);
     expect_status("STATUS_GET answered, modem on, safe state", st, 0x1F, ST_MODEM | ST_FLIGHT);
     return st >= 0 && (st & ST_MODEM);
+}
+
+static void check_version(void)
+{
+    static const char name[] = "rmx-mower-gateway,";
+    fake_frame_t f;
+    CONTROL(MSG_VERSION_GET);
+    bool got = next_control(&f, 200) && f.data[0] == MSG_VERSION && f.len > sizeof name && f.len <= 97 &&
+               memcmp(f.data + 1, name, sizeof name - 1) == 0;
+    if (got) {
+        ESP_LOGI(TAG, "gateway firmware: %.*s", (int)f.len - 1, (const char *)f.data + 1);
+    }
+    check("VERSION_GET answered by VERSION", got);
 }
 
 static void check_pins(void)
@@ -467,9 +483,10 @@ static void check_bad_messages(void)
         uint8_t msg[4];
     } bad[] = {
         {"unknown type 0x00", 1, {0x00}},
-        {"unknown type 0x09", 1, {0x09}},
+        {"unknown type 0x7f", 1, {0x7F}},
         {"unknown type 0xff", 3, {0xFF, 1, 1}},
         {"STATUS_GET with a body", 2, {MSG_STATUS_GET, 0}},
+        {"VERSION_GET with a body", 2, {MSG_VERSION_GET, 0}},
         {"PIN_SET too short", 2, {MSG_PIN_SET, 2}},
         {"PIN_SET too long", 4, {MSG_PIN_SET, 2, 0, 0}},
         {"PWRKEY_PULSE too short", 2, {MSG_PWRKEY_PULSE, 0xF4}},
@@ -486,6 +503,7 @@ static void check_bad_messages(void)
         {"STATUS (gateway to autopilot)", 2, {MSG_STATUS, 0x1F}},
         {"PAUSE (gateway to autopilot)", 1, {MSG_PAUSE}},
         {"RESUME (gateway to autopilot)", 1, {MSG_RESUME}},
+        {"VERSION (gateway to autopilot)", 2, {MSG_VERSION, 'a'}},
     };
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
         send_control(bad[i].msg, bad[i].len);
@@ -509,6 +527,7 @@ static void autopilot_mock(void *arg)
     (void)arg;
     check_started();
     bool modem_on = check_status_get();
+    check_version();
     check_pins();
     check_inits_twice();
     check_pwrkey(modem_on);

@@ -31,14 +31,14 @@ The code is grouped in three features and one core group (`manifest/features.yam
 
 | Entry | Kind | Requirements | Components | Api headers |
 |---|---|---|---|---|
-| `autopilot_link` | core | F-REQ-007, F-REQ-008 | `framing`, `modem_channel`, `control_channel` | `autopilot_link_data_in.h`, `autopilot_link_data_out.h`, `autopilot_link_flow.h`, `autopilot_link_modem.h`, `autopilot_link_led.h`, `autopilot_link_status.h` |
+| `autopilot_link` | core | F-REQ-007, F-REQ-008, F-REQ-012 | `framing`, `modem_channel`, `control_channel` | `autopilot_link_data_in.h`, `autopilot_link_data_out.h`, `autopilot_link_flow.h`, `autopilot_link_modem.h`, `autopilot_link_led.h`, `autopilot_link_status.h` |
 | `modem_bridge` | feature | F-REQ-001, F-REQ-002 | `to_modem_buffer`, `to_autopilot_buffer`, `flow_control`, `modem_data_driver` | `modem_bridge.h` |
 | `modem_control` | feature | F-REQ-003, F-REQ-004, F-REQ-010, F-REQ-011 | `modem_controller`, `modem_operation_driver` | `modem_control.h` |
 | `led` | feature | F-REQ-005 | `led_controller`, `led_driver` | `led.h` |
 
 - A component lives in `components/features/<feature>/impl/<id>/` or `components/core/autopilot_link/impl/<id>/`. Its interface headers are in its `include/` folder and only components of the same entry use them.
 - The api headers of an entry are in the header-only component `components/<features|core>/<entry>/<entry>_api/include/`. Other entries and `main/` include only those. Each api header has a `<header>_init` that is safe to call twice. The board tools prove it ([Mower-Gateway-Tools](Mower-Gateway-Tools#double-call-checks)).
-- The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte.
+- The `autopilot_link` api has one header per user and job. The link calls the features only through handlers they register, in its RX task. The control channel holds the STATUS byte. It answers VERSION_GET itself, with a text that the build writes ([Firmware version](Mower-Gateway-Tools#firmware-version)).
 - `main/` holds only `app_main`. It calls `modem_control_init`, `led_init`, `modem_bridge_init`, then `modem_control_send_started`.
 - The top-level `CMakeLists.txt` finds the folders with the espstack glob and builds only what `main/` requires (`MINIMAL_BUILD`). Each component has a `CMakeLists.txt` whose `REQUIRES` the check compares with the manifest (`idf_requires`, the api components it uses, the components whose interface it uses).
 - The frame codec, the control messages and the flow-control thresholds are in files with no ESP-IDF header, for host tests (NF-REQ-005).

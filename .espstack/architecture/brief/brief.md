@@ -20,7 +20,7 @@ the modem bytes and the driver of the modem pins on the autopilot change, and th
 
 1. The gateway starts and puts the modem pins in their safe state. It does not pulse PWRKEY.
 2. The autopilot opens the link.
-3. The autopilot reads the modem status through the control channel.
+3. The autopilot reads the modem status and the firmware version of the gateway through the control channel.
 4. From then on, the gateway copies modem bytes in both directions.
 
 ### SC-02 The autopilot turns on the modem
@@ -44,7 +44,8 @@ the modem bytes and the driver of the modem pins on the autopilot change, and th
 
 1. The gateway restarts, for example after a watchdog reset.
 2. The modem continues to run, and its data connection stays up if the modem keeps it.
-3. The gateway starts as in SC-01. The autopilot sees the restart and reads the modem status again.
+3. The gateway starts as in SC-01. The autopilot sees the restart and reads the modem status and the
+   firmware version again.
 
 ### SC-05 Errors on the link
 
@@ -68,7 +69,8 @@ the modem bytes and the driver of the modem pins on the autopilot change, and th
 - **Autopilot**: the controller board of the mower (ESP32-P4). It runs all of the mower firmware.
 - **Bridge link**: the UART between the gateway and the autopilot, with a modem channel and a control channel.
 - **CMUX**: the 3GPP 27.010 protocol that splits the serial line of the modem into virtual channels.
-- **Control channel**: the channel of the bridge link that carries pin commands, the modem status and flow control.
+- **Control channel**: the channel of the bridge link that carries pin commands, the modem status, flow control and
+  the firmware version.
 - **Flow control**: messages that tell a sender to pause and to continue, so that no buffer overflows.
 - **Modem channel**: the channel of the bridge link that carries the modem bytes unchanged.
 - **Modem pins**: PWRKEY, FLIGHT and DTR (outputs to the modem) and STATUS (input from the modem).

@@ -7,10 +7,12 @@
 #include "autopilot_link_modem.h"
 #include "autopilot_link_status.h"
 #include "control_message.h"
+#include "firmware_version.h"
 #include "framing.h"
 
 _Static_assert(AUTOPILOT_LINK_MODEM_PIN_PWRKEY == 1 && AUTOPILOT_LINK_MODEM_PIN_FLIGHT == 2 && AUTOPILOT_LINK_MODEM_PIN_DTR == 3,
                "control_message_decode accepts the pins 1 to 3");
+_Static_assert(sizeof FIRMWARE_VERSION_TEXT - 1 <= CONTROL_VERSION_TEXT_MAX, "VERSION holds the text");
 
 /* Short: the link's RX task also sends (PAUSE, STATUS), and while it waits it reads no frame. */
 #define SEND_TIMEOUT_MS 10
@@ -69,6 +71,11 @@ static void on_control_frame(const uint8_t *payload, size_t len, void *ctx)
             led(m.high, led_ctx);
         }
         break;
+    case CONTROL_MSG_VERSION_GET: {
+        uint8_t out[CONTROL_VERSION_MESSAGE_MAX];
+        send(out, control_message_encode_version(FIRMWARE_VERSION_TEXT, out));
+        break;
+    }
     default:
         break;
     }

@@ -29,7 +29,10 @@
 #define ST_LED 0x10
 #define ST_OUTPUTS (ST_PWRKEY | ST_FLIGHT | ST_DTR | ST_LED)
 
-enum { MSG_STARTED = 1, MSG_STATUS_GET, MSG_STATUS, MSG_PIN_SET, MSG_PWRKEY_PULSE, MSG_LED_SET, MSG_PAUSE, MSG_RESUME };
+enum {
+    MSG_STARTED = 1, MSG_STATUS_GET, MSG_STATUS, MSG_PIN_SET, MSG_PWRKEY_PULSE, MSG_LED_SET, MSG_PAUSE, MSG_RESUME,
+    MSG_VERSION_GET, MSG_VERSION
+};
 
 static const char *TAG = "wire_test";
 static int s_fail;
@@ -250,6 +253,43 @@ static void check_pins(void)
     expect_status("LED_SET off", next_status(200), ST_OUTPUTS, ST_FLIGHT);
 }
 
+/* <name>,<version>,<commit> (wiki Mower-Protocol §14.3) */
+static bool version_text_ok(const char *text, size_t len)
+{
+    static const char name[] = "rmx-mower-gateway,";
+    if (len > 96 || strlen(text) != len || strncmp(text, name, sizeof name - 1) != 0) {
+        return false;
+    }
+    for (size_t i = 0; i < len; i++) {
+        if (text[i] < 0x20 || text[i] > 0x7E) {
+            return false;
+        }
+    }
+    const char *version = text + sizeof name - 1;
+    const char *comma = strchr(version, ',');
+    if (comma == NULL || comma == version) {
+        return false;
+    }
+    const char *commit = comma + 1;
+    size_t digits = strspn(commit, "0123456789abcdef");
+    return strcmp(commit, "unknown") == 0 ||
+           (digits >= 7 && (commit[digits] == '\0' || strcmp(commit + digits, "-dirty") == 0));
+}
+
+static void check_version(void)
+{
+    control_t c;
+    char text[FRAME_PAYLOAD_MAX] = "";
+    CONTROL(MSG_VERSION_GET);
+    bool got = next_control(&c, 1000) && c.len > 1 && c.data[0] == MSG_VERSION;
+    if (got) {
+        memcpy(text, c.data + 1, c.len - 1);
+        ESP_LOGI(TAG, "gateway firmware: %s", text);
+    }
+    check("VERSION_GET answered with name, version and commit", got && version_text_ok(text, c.len - 1));
+    check("one VERSION for one question", !next_control(&c, 100));
+}
+
 static void expect_dropped(const char *name)
 {
     char text[96];
@@ -298,8 +338,8 @@ static void check_damaged_frames(void)
     send_wire(wire, n);
     expect_dropped("unknown channel 0x03");
 
-    CONTROL(0x09, 2, 0);
-    expect_dropped("unknown type 0x09");
+    CONTROL(0x7F, 2, 0);
+    expect_dropped("unknown type 0x7f");
 }
 
 static bool wait_modem_on(uint32_t timeout_ms)
@@ -543,6 +583,7 @@ static void run(void)
     if (st < 0) {
         return;
     }
+    check_version();
     /* Only the loopback sends back exactly the bytes: the modem adds its answer, and a modem that is off is silent. */
     drop_control(500); /* wire_loopback sets the loopback just after STARTED */
     s_m_len = 0;
