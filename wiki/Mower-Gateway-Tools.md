@@ -147,9 +147,9 @@ cd ..\..
 ~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 240 --until "failed)"
 ```
 
-It prints `bridge_mock: PASS (0 failed)` or `FAIL`, in about 75 s. It logs no modem byte except the `Model:` and `Revision:` lines of `ATI` (NF-REQ-004). It powers the modem off and on again. Afterwards, flash the gateway firmware again (`pio run -e gateway -t upload`).
+It prints `bridge_mock: PASS (0 failed)` or `FAIL`, in about 75 s. The modem must be on at the start, or the first STATUS check fails. The check turns the modem on, so a second run passes. It logs no modem byte except the `Model:` and `Revision:` lines of `ATI` (NF-REQ-004). It powers the modem off and on again. Afterwards, flash the gateway firmware again (`pio run -e gateway -t upload`).
 
-Verified on hardware 2026-12-07 (PASS, 0 failed):
+Verified on hardware 2026-12-07 (PASS, 0 failed), and again 2026-12-22 with the VERSION_GET check (rmx-mower-gateway#191):
 
 - STARTED is the first control frame after the start.
 - STATUS_GET is answered by STATUS `0x05`: the modem is on (bit 0), FLIGHT high, the rest low.
@@ -203,6 +203,10 @@ Run it once for each gateway image:
 3. When it prints `RESET THE GATEWAY NOW`, run this in a second terminal within 60 s. It resets the gateway and shows its log:
    `~\.platformio\penv\Scripts\python.exe -I -u tools\serial_log.py COM6 240`
 
+The test prints on both USB ports of the P4 board: the CH340 port (UART0) and the USB port of the chip itself. Use the COM port that is plugged in.
+
+The P4 normally runs the autopilot firmware. Before you flash `wire_test`, save its whole flash with `esptool read-flash 0 0x1000000 <file>`, and write it back afterwards. The file holds the Wi-Fi password and a private key: keep it outside every repo and delete it after use.
+
 The test prints `wire_test: PASS (0 failed)` or `FAIL`, and never prints modem bytes (NF-REQ-004). After the loopback mode, flash the gateway firmware again.
 
 How it measures:
@@ -230,3 +234,7 @@ Modem mode: PASS, once before and twice after the fix.
 - The six bad frames get no answer and move no pin, and a STATUS_GET right after each one works. The gateway log counts five dropped frames. The sixth has an unknown message type in a good frame, so the control channel drops it without a log line.
 - PWRKEY_PULSE of 500 ms turns the modem on, and it answers `AT` 20 s later. Only the run before the fix did this: in the runs after it, the modem was already on.
 - Flow control at the full link speed: PAUSE comes after 9287 to 9538 bytes. The P4 sends 1024 bytes more and stops, and RESUME follows. The file of 12400 bytes reads back unchanged.
+
+### Results, 2026-12-22
+
+Modem mode, gateway firmware `46c716c` ([rmx-mower-gateway#191](https://github.com/rmx-lt/rmx-mower-gateway/issues/191)): PASS (0 failed). The P4 asked VERSION_GET and read `rmx-mower-gateway,1.0.0,46c716c`, the commit of the flashed build. One question gave one answer. The unknown type of the bad frames is now `0x7f`. The other checks gave the same results as on 2026-12-15. The loopback mode did not run again.
