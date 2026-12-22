@@ -54,5 +54,5 @@ chose and verified in the wiki (`Mower-Gateway-*` pages).
 
 - This repo is public (Apache-2.0): never commit passwords, tokens, IMEI/ICCID/IMSI, or personal data.
   The gateway holds no key, certificate or password (NF-REQ-004). Server secrets stay on the VPS; never print them.
-- VPS changes follow `rmx-server-infra/CLAUDE.md` and need the user's OK.
+- VPS changes follow `rmx-server-infra/CLAUDE.md` and the agent access rules in the meta repo's CLAUDE.md.
 - Flashing the board is fine (it's the dev board for this project); say what you flashed.
